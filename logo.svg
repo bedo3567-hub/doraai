@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="doraGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6" />
+      <stop offset="100%" stop-color="#8b5cf6" />
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#doraGrad)" />
+  <path d="M40 38h22c20 0 32 10 32 26s-12 26-32 26H40V38zm16 14v24h6c10 0 16-4 16-12s-6-12-16-12h-6z" fill="#ffffff" />
+  <circle cx="94" cy="34" r="7" fill="#fde047" />
+</svg>
