@@ -29,9 +29,11 @@
     .msg.assistant{align-self:flex-start;background:var(--panel2);border:1px solid var(--line)}
     .composer{border-top:1px solid var(--line);padding:12px 16px;background:var(--panel);display:flex;gap:8px;align-items:center}
     .composer input[type="text"]{flex:1}
-    #doraAdminModal{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:16px}
-    #doraAdminBox{width:100%;max-width:680px;max-height:85vh;overflow:auto;background:#111115;border:1px solid var(--line);border-radius:14px;padding:18px}
+    .modal{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:16px}
+    .modal-box{width:100%;max-width:680px;max-height:85vh;overflow:auto;background:#111115;border:1px solid var(--line);border-radius:14px;padding:18px}
     .dora-row{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+    .dl-card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+    code{background:#0b0c10;padding:2px 6px;border-radius:6px;border:1px solid var(--line)}
     @media (max-width:768px){.layout{grid-template-columns:1fr}aside{display:none}}
   </style>
 </head>
@@ -45,6 +47,7 @@
       <button id="voiceToggleBtn" type="button">Ses: Kapalı</button>
       <button id="liveBtn" type="button">Canlı Konuşma</button>
       <button id="renameBtn" type="button">Adımı Değiştir</button>
+      <button id="downloadBtn" class="primary" type="button">İndir</button>
       <button id="doraAdminBtn" type="button">Admin</button>
     </div>
   </header>
@@ -71,8 +74,37 @@
     </main>
   </div>
 
-  <div id="doraAdminModal">
-    <div id="doraAdminBox">
+  <!-- İndir Modalı -->
+  <div id="doraDownloadModal" class="modal">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <strong>DoraAI İndir (APK / Windows .exe)</strong>
+        <button id="doraDownloadClose" type="button">Kapat</button>
+      </div>
+      <div class="dl-card">
+        <strong>Android (APK / TWA)</strong>
+        <p style="margin:6px 0 0;color:var(--muted);font-size:13px">
+          PWABuilder üzerinden <code>https://doraai-theta.vercel.app</code> adresini paketleyip APK/AAB alabilirsin.
+        </p>
+      </div>
+      <div class="dl-card">
+        <strong>Windows (.exe)</strong>
+        <p style="margin:6px 0 0;color:var(--muted);font-size:13px">
+          Edge/Chrome'da <strong>Uygulamalar → Bu siteyi uygulama olarak yükle</strong> diyebilir veya Electron/Tauri ile <code>.exe</code> üretebilirsin.
+        </p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a href="https://www.pwabuilder.com/" target="_blank" rel="noreferrer" style="text-decoration:none">
+          <button class="primary" type="button">PWABuilder Aç</button>
+        </a>
+        <button id="copySiteUrlBtn" type="button">Site Linkini Kopyala</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Modalı -->
+  <div id="doraAdminModal" class="modal">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
         <strong>DoraAI Admin Paneli</strong>
         <button id="doraAdminClose" type="button">Kapat</button>
@@ -146,7 +178,7 @@
 
       const chat = activeChat();
       messagesEl.innerHTML = chat.messages.map(m => `
-        <div class="msg ${m.role}">${m.text.replace(/</g, '&lt;')}</div>
+        <div class="msg ${m.role}">${String(m.text || '').replace(/</g, '&lt;')}</div>
       `).join('');
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
@@ -212,6 +244,19 @@
       rec.start();
     };
 
+    // İndir Modalı
+    const dlModal = document.getElementById('doraDownloadModal');
+    document.getElementById('downloadBtn').onclick = () => { dlModal.style.display = 'flex'; };
+    document.getElementById('doraDownloadClose').onclick = () => { dlModal.style.display = 'none'; };
+    document.getElementById('copySiteUrlBtn').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(location.origin);
+        alert('Link kopyalandı: ' + location.origin);
+      } catch {
+        prompt('Link:', location.origin);
+      }
+    };
+
     document.getElementById('attachBtn').onclick = () => document.getElementById('fileInput').click();
     document.getElementById('fileInput').onchange = async (e) => {
       attachments = [];
@@ -250,114 +295,4 @@
 
       try {
         const r = await fetch('/api/chat', {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            message: text,
-            userName,
-            deviceId,
-            history: chat.messages.slice(-12),
-            attachments,
-          }),
-        });
-        const data = await r.json();
-        attachments = [];
-        const reply = r.ok ? (data.reply || 'Yanıt alınamadı.') : (data.error || 'İstek engellendi.');
-        chat.messages.push({ role: 'assistant', text: reply });
-        saveState();
-        render();
-        speak(reply);
-      } catch {
-        chat.messages.push({ role: 'assistant', text: 'Bağlantı hatası oluştu.' });
-        saveState();
-        render();
-      }
-    };
-
-    // Admin Panel
-    const modal = document.getElementById('doraAdminModal');
-    const panel = document.getElementById('doraAdminPanel');
-    const usersList = document.getElementById('doraUsersList');
-    const maintMsg = document.getElementById('doraMaintMsg');
-    const maintStatus = document.getElementById('doraMaintStatus');
-    let currentMaint = false;
-
-    document.getElementById('doraAdminBtn').onclick = () => {
-      modal.style.display = 'flex';
-      const savedToken = sessionStorage.getItem('dora_admin_token');
-      if (savedToken) loadPanel(savedToken);
-    };
-    document.getElementById('doraAdminClose').onclick = () => { modal.style.display = 'none'; };
-
-    document.getElementById('doraAdminLogin').onclick = async () => {
-      const token = document.getElementById('doraAdminPass').value.trim();
-      sessionStorage.setItem('dora_admin_token', token);
-      await loadPanel(token);
-    };
-
-    async function loadPanel(token) {
-      const r = await fetch('/api/admin', { headers: { 'x-admin-token': token } });
-      if (!r.ok) return alert('Şifre yanlış veya yetkisiz.');
-      const data = await r.json();
-      panel.style.display = 'block';
-      currentMaint = Boolean(data.maintenance);
-      maintMsg.value = data.maintenanceMsg || '';
-      maintStatus.textContent = 'Bakım Modu: ' + (currentMaint ? 'AÇIK' : 'KAPALI');
-      usersList.innerHTML = (data.users || []).map(u => `
-        <div class="dora-row">
-          <div>
-            <strong>${u.name || 'Anonim'}</strong> · mesaj: ${u.messages || 0}
-            <div style="font-size:11px;color:#9ca3af">${u.deviceId} · ${u.lastSeen || ''}</div>
-            ${u.banned ? `<div style="color:#f87171;font-size:11px">BANLI: ${u.banReason || ''}</div>` : ''}
-          </div>
-          <div>
-            ${u.banned
-              ? `<button onclick="window.__doraUnban('${u.deviceId}')">Ban Kaldır</button>`
-              : `<button onclick="window.__doraBan('${u.deviceId}')">Banla</button>`}
-          </div>
-        </div>
-      `).join('') || 'Henüz kullanıcı yok.';
-    }
-
-    document.getElementById('doraMaintToggle').onclick = async () => {
-      const token = sessionStorage.getItem('dora_admin_token') || '';
-      await fetch('/api/admin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-admin-token': token },
-        body: JSON.stringify({ action: 'maintenance', maintenance: !currentMaint, maintenanceMsg: maintMsg.value }),
-      });
-      await loadPanel(token);
-      await pingAdmin(false);
-    };
-
-    window.__doraBan = async (targetId) => {
-      const token = sessionStorage.getItem('dora_admin_token') || '';
-      const reason = prompt('Ban sebebi:', 'Kötüye kullanım') || 'Kötüye kullanım';
-      await fetch('/api/admin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-admin-token': token },
-        body: JSON.stringify({ action: 'ban', deviceId: targetId, banReason: reason }),
-      });
-      await loadPanel(token);
-    };
-
-    window.__doraUnban = async (targetId) => {
-      const token = sessionStorage.getItem('dora_admin_token') || '';
-      await fetch('/api/admin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-admin-token': token },
-        body: JSON.stringify({ action: 'unban', deviceId: targetId }),
-      });
-      await loadPanel(token);
-    };
-
-    document.getElementById('doraRefreshUsers').onclick = () => {
-      const token = sessionStorage.getItem('dora_admin_token') || '';
-      loadPanel(token);
-    };
-
-    pingAdmin(false);
-    render();
-  </script>
-</body>
-</html>
+          method
