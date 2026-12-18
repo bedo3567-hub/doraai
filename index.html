@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DoraAI ✨</title>
+  <style>
+    :root {
+      --bg: #0d0d0f;
+      --panel: #1a1a1f;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --border: #2a2a33;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--panel);
+    }
+    .brand { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+    .actions { display: flex; gap: 8px; }
+    button {
+      background: var(--border); color: var(--text); border: none; border-radius: 10px;
+      padding: 8px 12px; cursor: pointer; font-size: 14px;
+    }
+    button.primary { background: var(--accent); color: #fff; font-weight: 600; }
+    .layout { flex: 1; display: flex; overflow: hidden; position: relative; }
+    aside {
+      width: 260px; background: var(--panel); border-right: 1px solid var(--border);
+      padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .history { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .history-item { padding: 8px 10px; border-radius: 8px; background: #131317; cursor: pointer; font-size: 13px; }
+    main { flex: 1; display: flex; flex-direction: column; padding: 16px; gap: 12px; overflow: hidden; }
+    .messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .msg { max-width: 80%; padding: 10px 14px; border-radius: 14px; line-height: 1.45; white-space: pre-wrap; }
+    .msg.user { align-self: flex-end; background: var(--accent); color: #fff; }
+    .msg.ai { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); }
+    .composer { display: flex; gap: 8px; }
+    input[type="text"] {
+      flex: 1; background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 14px; font-size: 15px; outline: none;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 400px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px;
+    }
+    @media (max-width: 768px) {
+      aside {
+        position: fixed; inset: 57px auto 0 0; z-index: 30;
+        transform: translateX(-100%); transition: transform .2s ease;
+      }
+      aside.open { transform: translateX(0); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <button id="menuBtn" aria-label="Menü">☰</button>
+      <span>DoraAI ✨</span>
+    </div>
+    <div class="actions">
+      <button id="voiceToggleBtn">Ses: Kapalı</button>
+      <button id="downloadBtn" class="primary">İndir</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside id="sidebar">
+      <button id="newChatBtn" class="primary">+ Yeni Sohbet</button>
+      <div id="historyList" class="history"></div>
+      <button id="changeNameBtn">Adımı Değiştir</button>
+    </aside>
+
+    <main>
+      <div id="messages" class="messages"></div>
+      <form id="chatForm" class="composer">
+        <input id="promptInput" type="text" placeholder="DoraAI'a bir şey yaz..." autocomplete="off" />
+        <button type="submit" class="primary">Gönder</button>
+      </form>
+    </main>
+  </div>
+
+  <!-- İsim Modalı -->
+  <div id="nameModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Hoş Geldiniz!</h3>
+      <p style="color: var(--muted); font-size: 14px;">Başlamadan önce size nasıl hitap edeyim?</p>
+      <input id="nameInput" type="text" placeholder="Adınızı yazın..." />
+      <button id="saveNameBtn" class="primary">Devam Et</button>
+    </div>
+  </div>
+
+  <!-- İndir Modalı -->
+  <div id="downloadModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>DoraAI'ı İndir</h3>
+      <p style="color: var(--muted); font-size: 14px;">Kendi APK ve .exe sürüm linklerini buraya ekleyebilirsin.</p>
+      <button onclick="alert('APK linkini buraya bağla')">Android APK İndir</button>
+      <button onclick="alert('.exe linkini buraya bağla')">Windows (.exe) İndir</button>
+      <button id="closeDownloadBtn">Kapat</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'doraai_state_v1';
+    let voiceEnabled = false;
+
+    function isRunningAsApp() {
+      const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const capacitor = typeof window.Capacitor !== 'undefined';
+      const electron = /electron/i.test(navigator.userAgent);
+      const tauri = typeof window.__TAURI__ !== 'undefined';
+      const appParam = new URLSearchParams(window.location.search).get('app') === '1';
+      return standalone || capacitor || electron || tauri || appParam;
+    }
+
+    if (isRunningAsApp()) {
+      document.getElementById('downloadBtn').style.display = 'none';
+    }
+
+    const defaultState = {
+      userName: '',
+      activeId: null,
+      chats: []
+    };
+
+    function loadState() {
+      try {
+        return { ...defaultState, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') };
+      } catch {
+        return { ...defaultState };
+      }
+    }
+
+    let state = loadState();
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function ensureChat() {
+      if (!state.activeId || !state.chats.some(c => c.id === state.activeId)) {
+        const chat = { id: String(Date.now()), title: 'Yeni Sohbet', messages: [] };
+        state.chats.unshift(chat);
+        state.activeId = chat.id;
+        saveState();
+      }
+      return state.chats.find(c => c.id === state.activeId);
+    }
+
+    function speak(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'tr-TR';
+      window.speechSynthesis.speak(utter);
+    }
+
+    function render() {
+      const chat = ensureChat();
+      const list = document.getElementById('historyList');
+      list.innerHTML = '';
+      state.chats.forEach(c => {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.textContent = c.title;
+        if (c.id === state.activeId) div.style.outline = '1px solid var(--accent)';
+        div.onclick = () => { state.activeId = c.id; saveState(); render(); };
+        list.appendChild(div);
+      });
+
+      const box = document.getElementById('messages');
+      box.innerHTML = '';
+      if (!chat.messages.length) {
+        const greeting = document.createElement('div');
+        greeting.className = 'msg ai';
+        greeting.textContent = `Merhaba, ${state.userName || 'Dostum'}! Bugün sana nasıl yardımcı olabilirim?`;
+        box.appendChild(greeting);
+      } else {
+        chat.messages.forEach(m => {
+          const div = document.createElement('div');
+          div.className = `msg ${m.role}`;
+          div.textContent = m.text;
+          box.appendChild(div);
+        });
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+
+    const nameModal = document.getElementById('nameModal');
+    const nameInput = document.getElementById('nameInput');
+    if (!state.userName) nameModal.classList.add('open');
+
+    document.getElementById('saveNameBtn').onclick = () => {
+      const val = nameInput.value.trim();
+      if (!val) return;
+      state.userName = val;
+      saveState();
+      nameModal.classList.remove('open');
+      render();
+    };
+
+    document.getElementById('changeNameBtn').onclick = () => {
+      nameInput.value = state.userName || '';
+      nameModal.classList.add('open');
+    };
+
+    const downloadModal = document.getElementById('downloadModal');
+    document.getElementById('downloadBtn').onclick = () => downloadModal.classList.add('open');
+    document.getElementById('closeDownloadBtn').onclick = () => downloadModal.classList.remove('open');
+
+    document.getElementById('menuBtn').onclick = () => {
+      document.getElementById('sidebar').classList.toggle('open');
+    };
+
+    document.getElementById('newChatBtn').onclick = () => {
+      const chat = { id: String(Date.now()), title: 'Yeni Sohbet', messages: [] };
+      state.chats.unshift(chat);
+      state.activeId = chat.id;
+      saveState();
+      render();
+    };
+
+    document.getElementById('voiceToggleBtn').onclick = (e) => {
+      voiceEnabled = !voiceEnabled;
+      e.target.textContent = voiceEnabled ? 'Ses: Açık' : 'Ses: Kapalı';
+    };
+
+    document.getElementById('chatForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('promptInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+
+      const chat = ensureChat();
+      if (chat.messages.length === 0) chat.title = text.slice(0, 28);
+      chat.messages.push({ role: 'user', text });
+      saveState();
+      render();
+
+      // Burayı kendi /api/chat endpoint'ine bağlayabilirsin
+      const reply = `${state.userName ? state.userName + ', ' : ''}mesajını aldım: "${text}". Gerçek yanıt için /api/chat backend bağlantısını eklemen yeterli.`;
+      chat.messages.push({ role: 'ai', text: reply });
+      saveState();
+      render();
+      speak(reply);
+    };
+
+    render();
+  </script>
+</body>
+</html>
