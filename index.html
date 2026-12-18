@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DoraAI ✨</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
   <style>
     :root {
       --bg: #0d0d0f;
@@ -20,6 +21,7 @@
       padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--panel);
     }
     .brand { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+    .brand img { width: 28px; height: 28px; border-radius: 8px; object-fit: cover; }
     .actions { display: flex; gap: 8px; }
     button {
       background: var(--border); color: var(--text); border: none; border-radius: 10px;
@@ -65,7 +67,8 @@
   <header>
     <div class="brand">
       <button id="menuBtn" aria-label="Menü">☰</button>
-      <span>DoraAI ✨</span>
+      <img src="/logo.svg" alt="DoraAI Logo" />
+      <span>DoraAI</span>
     </div>
     <div class="actions">
       <button id="voiceToggleBtn">Ses: Kapalı</button>
@@ -124,14 +127,11 @@
     }
 
     if (isRunningAsApp()) {
-      document.getElementById('downloadBtn').style.display = 'none';
+      const dlBtn = document.getElementById('downloadBtn');
+      if (dlBtn) dlBtn.style.display = 'none';
     }
 
-    const defaultState = {
-      userName: '',
-      activeId: null,
-      chats: []
-    };
+    const defaultState = { userName: '', activeId: null, chats: [] };
 
     function loadState() {
       try {
@@ -247,7 +247,6 @@
       saveState();
       render();
 
-      // Burayı kendi /api/chat endpoint'ine bağlayabilirsin
       const reply = `${state.userName ? state.userName + ', ' : ''}mesajını aldım: "${text}". Gerçek yanıt için /api/chat backend bağlantısını eklemen yeterli.`;
       chat.messages.push({ role: 'ai', text: reply });
       saveState();
