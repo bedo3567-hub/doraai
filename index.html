@@ -33,8 +33,6 @@
     .modal{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:16px}
     .modal-box{width:100%;max-width:680px;max-height:85vh;overflow:auto;background:#111115;border:1px solid var(--line);border-radius:14px;padding:18px}
     .dora-row{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
-    .dl-card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
-    code{background:#0b0c10;padding:2px 6px;border-radius:6px;border:1px solid var(--line)}
     @media (max-width:768px){.layout{grid-template-columns:1fr}aside{display:none}}
   </style>
 </head>
@@ -75,33 +73,25 @@
     </main>
   </div>
 
+  <!-- İndir Modalı -->
   <div id="doraDownloadModal" class="modal">
-    <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-        <strong>DoraAI İndir (APK / Windows .exe)</strong>
+    <div class="modal-box" style="max-width:360px;text-align:center">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <strong>DoraAI İndir</strong>
         <button id="doraDownloadClose" type="button">Kapat</button>
       </div>
-      <div class="dl-card">
-        <strong>Android (APK / TWA)</strong>
-        <p style="margin:6px 0 0;color:var(--muted);font-size:13px">
-          PWABuilder üzerinden <code>https://doraai-theta.vercel.app</code> adresini paketleyip APK/AAB alabilirsin.
-        </p>
-      </div>
-      <div class="dl-card">
-        <strong>Windows (.exe)</strong>
-        <p style="margin:6px 0 0;color:var(--muted);font-size:13px">
-          Edge/Chrome'da <strong>Uygulamalar → Bu siteyi uygulama olarak yükle</strong> diyebilir veya Electron/Tauri ile <code>.exe</code> üretebilirsin.
-        </p>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <a href="https://www.pwabuilder.com/" target="_blank" rel="noreferrer" style="text-decoration:none">
-          <button class="primary" type="button">PWABuilder Aç</button>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <a href="/downloads/DoraAI.apk" download="DoraAI.apk" style="text-decoration:none">
+          <button class="primary" style="width:100%" type="button">Android APK</button>
         </a>
-        <button id="copySiteUrlBtn" type="button">Site Linkini Kopyala</button>
+        <a href="/downloads/DoraAI.exe" download="DoraAI.exe" style="text-decoration:none">
+          <button class="primary" style="width:100%" type="button">Windows EXE</button>
+        </a>
       </div>
     </div>
   </div>
 
+  <!-- Admin Modalı -->
   <div id="doraAdminModal" class="modal">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
@@ -164,6 +154,14 @@
       window.speechSynthesis.speak(u);
     }
 
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function render() {
       const current = activeChat();
       convListEl.innerHTML = state.chats.map(c => `
@@ -177,14 +175,6 @@
         <div class="msg ${m.role === 'user' ? 'user' : 'assistant'}">${escapeHtml(m.text || '')}</div>
       `).join('');
       messagesEl.scrollTop = messagesEl.scrollHeight;
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
     }
 
     async function pingAdmin(incMessage = false) {
@@ -252,14 +242,6 @@
     const dlModal = document.getElementById('doraDownloadModal');
     document.getElementById('downloadBtn').onclick = () => { dlModal.style.display = 'flex'; };
     document.getElementById('doraDownloadClose').onclick = () => { dlModal.style.display = 'none'; };
-    document.getElementById('copySiteUrlBtn').onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(location.origin);
-        alert('Link kopyalandı: ' + location.origin);
-      } catch {
-        prompt('Link:', location.origin);
-      }
-    };
 
     document.getElementById('attachBtn').onclick = () => document.getElementById('fileInput').click();
     document.getElementById('fileInput').onchange = async (e) => {
