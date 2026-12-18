@@ -1,540 +1,362 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DoraAI</title>
-  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="icon" href="/logo.svg" />
   <style>
-    :root {
-      --bg: #0b0c10;
-      --panel: #13151c;
-      --panel-2: #1b1e28;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --accent: #3b82f6;
-      --accent-2: #8b5cf6;
-      --border: #272b38;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-    header {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--panel); gap: 8px;
-    }
-    .brand { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 10px; }
-    .brand img { width: 30px; height: 30px; border-radius: 9px; object-fit: cover; }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    button {
-      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 8px 12px; cursor: pointer; font-size: 13px;
-    }
-    button:hover { border-color: #3f465c; }
-    button.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border: none; color: #fff; font-weight: 600; }
-    button.ghost-danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
-    .layout { flex: 1; display: flex; overflow: hidden; position: relative; }
-    aside {
-      width: 270px; background: var(--panel); border-right: 1px solid var(--border);
-      padding: 12px; display: flex; flex-direction: column; gap: 10px;
-    }
-    .history { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-    .history-item {
-      padding: 9px 11px; border-radius: 10px; background: var(--bg);
-      border: 1px solid transparent; cursor: pointer; font-size: 13px; color: var(--text);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .history-item.active { border-color: var(--accent); background: var(--panel-2); }
-    main { flex: 1; display: flex; flex-direction: column; padding: 16px; gap: 12px; overflow: hidden; }
-    .hero-banner {
-      background: linear-gradient(135deg, rgba(59,130,246,0.14), rgba(139,92,246,0.14));
-      border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    }
-    .hero-banner p { color: var(--muted); font-size: 13px; margin-top: 3px; }
-    .messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
-    .msg { max-width: 82%; padding: 11px 14px; border-radius: 14px; line-height: 1.5; white-space: pre-wrap; font-size: 14px; }
-    .msg.user { align-self: flex-end; background: var(--accent); color: #fff; }
-    .msg.ai { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); }
-    .msg-files { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
-    .msg-files img { max-width: 190px; border-radius: 10px; border: 1px solid var(--border); }
-    .attach-preview { display: none; flex-wrap: wrap; gap: 8px; }
-    .attach-preview.show { display: flex; }
-    .chip {
-      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
-      padding: 6px 10px; font-size: 12px; display: flex; align-items: center; gap: 6px;
-    }
-    .composer {
-      display: flex; gap: 8px; align-items: center; background: var(--panel);
-      border: 1px solid var(--border); border-radius: 14px; padding: 8px;
-    }
-    input[type="text"] {
-      flex: 1; background: transparent; color: var(--text); border: none;
-      padding: 6px 8px; font-size: 15px; outline: none;
-    }
-    .modal-backdrop, .live-overlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,.78); display: none;
-      align-items: center; justify-content: center; padding: 16px; z-index: 60;
-    }
-    .modal-backdrop.open, .live-overlay.open { display: flex; }
-    .modal {
-      width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 12px;
-    }
-    .modal p { color: var(--muted); font-size: 13px; line-height: 1.45; }
-    .modal input {
-      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
-      padding: 11px 12px; color: var(--text); outline: none;
-    }
-    .live-card {
-      width: 100%; max-width: 440px; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 24px; padding: 28px 22px; text-align: center; display: flex; flex-direction: column; gap: 16px;
-    }
-    .orb {
-      width: 104px; height: 104px; margin: 0 auto; border-radius: 999px;
-      background: radial-gradient(circle at 30% 30%, #60a5fa, #7c3aed);
-      box-shadow: 0 0 36px rgba(99,102,241,0.55); transition: transform .2s ease;
-    }
-    .orb.pulse { transform: scale(1.12); }
-    .status-note { font-size: 12px; color: var(--muted); }
-    @media (max-width: 768px) {
-      aside {
-        position: fixed; inset: 58px auto 0 0; z-index: 40;
-        transform: translateX(-100%); transition: transform .2s ease;
-      }
-      aside.open { transform: translateX(0); }
-      .hero-banner { flex-direction: column; align-items: flex-start; }
-    }
+    :root{--bg:#0b0c10;--panel:#13151d;--panel2:#1b1e29;--line:#262b3b;--text:#f3f4f6;--muted:#9ca3af;--accent:#6366f1;--danger:#ef4444}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;height:100vh;display:flex;flex-direction:column}
+    header{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel);gap:10px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:700}
+    .brand img{width:26px;height:26px}
+    .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    button,input{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+    button{cursor:pointer}
+    button.primary{background:var(--accent);border-color:transparent;font-weight:600}
+    button.danger{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.4);color:#fca5a5}
+    .layout{flex:1;display:grid;grid-template-columns:250px 1fr;min-height:0}
+    aside{border-right:1px solid var(--line);background:var(--panel);padding:12px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+    .conv{padding:10px;border-radius:10px;background:transparent;border:1px solid transparent;text-align:left;width:100%}
+    .conv.active{background:var(--panel2);border-color:var(--line)}
+    main{display:flex;flex-direction:column;min-height:0}
+    .banner{display:none;padding:10px 16px;background:rgba(239,68,68,.14);border-bottom:1px solid rgba(239,68,68,.4);color:#fecaca;font-size:14px}
+    .messages{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
+    .msg{max-width:78%;padding:12px 14px;border-radius:14px;white-space:pre-wrap;line-height:1.45}
+    .msg.user{align-self:flex-end;background:var(--accent)}
+    .msg.assistant{align-self:flex-start;background:var(--panel2);border:1px solid var(--line)}
+    .composer{border-top:1px solid var(--line);padding:12px 16px;background:var(--panel);display:flex;gap:8px;align-items:center}
+    .composer input[type="text"]{flex:1}
+    #doraAdminModal{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:16px}
+    #doraAdminBox{width:100%;max-width:680px;max-height:85vh;overflow:auto;background:#111115;border:1px solid var(--line);border-radius:14px;padding:18px}
+    .dora-row{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+    @media (max-width:768px){.layout{grid-template-columns:1fr}aside{display:none}}
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <button id="menuBtn" aria-label="Menü">☰</button>
-      <img src="/logo.svg" alt="DoraAI Logo" />
+      <img src="/logo.svg" alt="DoraAI" />
       <span>DoraAI</span>
     </div>
-    <div class="actions">
-      <button id="liveBtn">Canlı Konuşma</button>
-      <button id="voiceToggleBtn">Ses: Kapalı</button>
-      <button id="downloadBtn" class="primary">İndir</button>
+    <div class="controls">
+      <button id="voiceToggleBtn" type="button">Ses: Kapalı</button>
+      <button id="liveBtn" type="button">Canlı Konuşma</button>
+      <button id="renameBtn" type="button">Adımı Değiştir</button>
+      <button id="doraAdminBtn" type="button">Admin</button>
     </div>
   </header>
 
+  <div id="statusBanner" class="banner"></div>
+
   <div class="layout">
-    <aside id="sidebar">
-      <button id="newChatBtn" class="primary">+ Yeni Sohbet</button>
-      <div id="historyList" class="history"></div>
-      <button id="changeNameBtn">Adımı Değiştir</button>
-      <button id="clearHistoryBtn" class="ghost-danger">Geçmişi Temizle</button>
+    <aside>
+      <button id="newChatBtn" class="primary" type="button">+ Yeni Sohbet</button>
+      <div id="convList"></div>
+      <div style="margin-top:auto">
+        <button id="clearBtn" class="danger" style="width:100%" type="button">Geçmişi Temizle</button>
+      </div>
     </aside>
 
     <main>
-      <div class="hero-banner">
-        <div>
-          <h2 id="greetingTitle" style="font-size:17px;">Merhaba!</h2>
-          <p id="apiStatusText">Yerel mod aktif — gerçek AI yanıtı için /api/chat veya API ayarı eklenebilir.</p>
-        </div>
-        <button id="settingsBtn">AI Ayarı</button>
-      </div>
-
       <div id="messages" class="messages"></div>
-
-      <div id="attachPreview" class="attach-preview"></div>
-
       <form id="chatForm" class="composer">
-        <input id="fileInput" type="file" multiple accept="image/*,.txt,.md,.json,.csv,.pdf" hidden />
-        <button type="button" id="attachBtn" title="Dosya Ekle">📎</button>
-        <button type="button" id="micBtn" title="Sesli Yaz">🎤</button>
-        <input id="promptInput" type="text" placeholder="DoraAI'a bir şey yaz..." autocomplete="off" />
-        <button type="submit" class="primary">Gönder</button>
+        <input id="fileInput" type="file" multiple style="display:none" />
+        <button id="attachBtn" type="button">Dosya</button>
+        <input id="msgInput" type="text" placeholder="DoraAI'a bir şey yaz..." autocomplete="off" />
+        <button class="primary" type="submit">Gönder</button>
       </form>
     </main>
   </div>
 
-  <!-- İsim Modalı -->
-  <div id="nameModal" class="modal-backdrop">
-    <div class="modal">
-      <h3>Hoş Geldiniz!</h3>
-      <p>Başlamadan önce sana nasıl hitap edeyim?</p>
-      <input id="nameInput" type="text" placeholder="Adınızı yazın..." />
-      <button id="saveNameBtn" class="primary">Devam Et</button>
-    </div>
-  </div>
-
-  <!-- İndir Modalı -->
-  <div id="downloadModal" class="modal-backdrop">
-    <div class="modal">
-      <h3>DoraAI'ı İndir</h3>
-      <p>APK ve .exe paketleri GitHub Releases'a yüklendiğinde butonlar aktif olur. Şimdilik tarayıcıdan PWA olarak kurabilirsin.</p>
-      <button id="apkLinkBtn" disabled style="opacity:.6;cursor:not-allowed;">Android APK (Yakında)</button>
-      <button id="exeLinkBtn" disabled style="opacity:.6;cursor:not-allowed;">Windows .exe (Yakında)</button>
-      <button id="installPwaBtn" class="primary">Tarayıcıdan Kur (PWA)</button>
-      <button id="closeDownloadBtn">Kapat</button>
-    </div>
-  </div>
-
-  <!-- AI Ayar Modalı -->
-  <div id="settingsModal" class="modal-backdrop">
-    <div class="modal">
-      <h3>AI Bağlantısı</h3>
-      <p>En güvenli yol Vercel'de <code>/api/chat</code> kullanmaktır. İstersen test için kendi endpoint adresini aşağıya yazabilirsin.</p>
-      <input id="endpointInput" type="text" placeholder="/api/chat" />
-      <button id="saveSettingsBtn" class="primary">Kaydet</button>
-      <button id="closeSettingsBtn">Kapat</button>
-    </div>
-  </div>
-
-  <!-- Canlı Konuşma Ekranı -->
-  <div id="liveOverlay" class="live-overlay">
-    <div class="live-card">
-      <h3>Canlı Konuşma</h3>
-      <div id="liveOrb" class="orb"></div>
-      <p id="liveStateText">Dinlemeye hazır</p>
-      <p id="liveTranscript" class="status-note">Otomatik dil algılama açık • Konuşurken sözünü kesebilirsin.</p>
-      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
-        <button id="interruptBtn">Sözünü Kes</button>
-        <button id="liveMicBtn" class="primary">Dinle</button>
-        <button id="closeLiveBtn" class="ghost-danger">Kapat</button>
+  <div id="doraAdminModal">
+    <div id="doraAdminBox">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <strong>DoraAI Admin Paneli</strong>
+        <button id="doraAdminClose" type="button">Kapat</button>
+      </div>
+      <div id="doraAdminAuth" style="display:flex;gap:8px;margin-bottom:12px">
+        <input id="doraAdminPass" type="password" placeholder="ADMIN_PASSWORD gir..." style="flex:1" />
+        <button id="doraAdminLogin" type="button">Giriş</button>
+      </div>
+      <div id="doraAdminPanel" style="display:none">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+          <input id="doraMaintMsg" type="text" placeholder="Bakım mesajı..." style="flex:1;min-width:200px" />
+          <button id="doraMaintToggle" type="button">Bakım Modunu Değiştir</button>
+          <button id="doraRefreshUsers" type="button">Yenile</button>
+        </div>
+        <div id="doraMaintStatus" style="font-size:12px;color:#9ca3af;margin-bottom:10px"></div>
+        <div id="doraUsersList"></div>
       </div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = 'doraai_state_v2';
-    let voiceEnabled = false;
-    let deferredPrompt = null;
-    let pendingAttachments = [];
-    let recognition = null;
-    let liveActive = false;
-
-    function isRunningAsApp() {
-      const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-      const capacitor = typeof window.Capacitor !== 'undefined';
-      const electron = /electron/i.test(navigator.userAgent);
-      const tauri = typeof window.__TAURI__ !== 'undefined';
-      const appParam = new URLSearchParams(window.location.search).get('app') === '1';
-      return standalone || capacitor || electron || tauri || appParam;
+    const DEV_KEY = 'dora_device_id';
+    let deviceId = localStorage.getItem(DEV_KEY);
+    if (!deviceId) {
+      deviceId = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem(DEV_KEY, deviceId);
     }
 
-    if (isRunningAsApp()) {
-      const dl = document.getElementById('downloadBtn');
-      if (dl) dl.style.display = 'none';
+    let userName = localStorage.getItem('dora_user_name') || '';
+    if (!userName) {
+      userName = (prompt('Adın nedir?') || 'Dostum').trim() || 'Dostum';
+      localStorage.setItem('dora_user_name', userName);
     }
 
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-    });
-
-    const defaultState = {
-      userName: '',
-      endpoint: '/api/chat',
-      activeId: null,
-      chats: []
+    const STORE_KEY = 'dora_chats_v1';
+    let state = JSON.parse(localStorage.getItem(STORE_KEY) || 'null') || {
+      activeId: 'c1',
+      chats: [{ id: 'c1', title: 'Yeni Sohbet', messages: [{ role: 'assistant', text: `Merhaba ${userName}! Ben DoraAI, sana nasıl yardımcı olabilirim?` }] }]
     };
 
-    function loadState() {
-      try {
-        return { ...defaultState, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') };
-      } catch {
-        return { ...defaultState };
-      }
+    let voiceEnabled = false;
+    let attachments = [];
+
+    const messagesEl = document.getElementById('messages');
+    const convListEl = document.getElementById('convList');
+    const bannerEl = document.getElementById('statusBanner');
+
+    function saveState() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
     }
 
-    let state = loadState();
-    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-
-    function ensureChat() {
-      if (!state.activeId || !state.chats.some(c => c.id === state.activeId)) {
-        const chat = { id: String(Date.now()), title: 'Yeni Sohbet', messages: [] };
-        state.chats.unshift(chat);
-        state.activeId = chat.id;
-        saveState();
-      }
-      return state.chats.find(c => c.id === state.activeId);
+    function activeChat() {
+      return state.chats.find(c => c.id === state.activeId) || state.chats[0];
     }
 
-    function detectLang(text) {
-      return /[ğüşöçıİĞÜŞÖÇ]|\b(merhaba|selam|nasılsın|yardım|ne)\b/i.test(text) ? 'tr-TR' : 'en-US';
-    }
-
-    function speak(text, force = false) {
-      if ((!voiceEnabled && !force) || !('speechSynthesis' in window)) return;
+    function speak(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = detectLang(text);
-      utter.onstart = () => document.getElementById('liveOrb').classList.add('pulse');
-      utter.onend = () => document.getElementById('liveOrb').classList.remove('pulse');
-      window.speechSynthesis.speak(utter);
-    }
-
-    function renderAttachments() {
-      const box = document.getElementById('attachPreview');
-      box.innerHTML = '';
-      if (!pendingAttachments.length) {
-        box.classList.remove('show');
-        return;
-      }
-      box.classList.add('show');
-      pendingAttachments.forEach((file, idx) => {
-        const chip = document.createElement('div');
-        chip.className = 'chip';
-        chip.innerHTML = `<span>${file.name}</span><button type="button" data-idx="${idx}" style="padding:2px 6px;">✕</button>`;
-        chip.querySelector('button').onclick = () => {
-          pendingAttachments.splice(idx, 1);
-          renderAttachments();
-        };
-        box.appendChild(chip);
-      });
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'tr-TR';
+      window.speechSynthesis.speak(u);
     }
 
     function render() {
-      const name = state.userName || 'Dostum';
-      document.getElementById('greetingTitle').textContent = `Merhaba, ${name}!`;
-      document.getElementById('apiStatusText').textContent =
-        `Endpoint: ${state.endpoint || '/api/chat'} • Dosya, ses ve canlı mod hazır.`;
-
-      const chat = ensureChat();
-      const historyList = document.getElementById('historyList');
-      historyList.innerHTML = '';
-      state.chats.forEach(c => {
-        const item = document.createElement('div');
-        item.className = 'history-item' + (c.id === state.activeId ? ' active' : '');
-        item.textContent = c.title;
-        item.onclick = () => {
-          state.activeId = c.id;
-          saveState();
-          render();
-          document.getElementById('sidebar').classList.remove('open');
-        };
-        historyList.appendChild(item);
+      convListEl.innerHTML = state.chats.map(c => `
+        <button class="conv ${c.id === activeChat().id ? 'active' : ''}" data-id="${c.id}" type="button">${c.title}</button>
+      `).join('');
+      convListEl.querySelectorAll('.conv').forEach(b => {
+        b.onclick = () => { state.activeId = b.dataset.id; saveState(); render(); };
       });
 
-      const messagesBox = document.getElementById('messages');
-      messagesBox.innerHTML = '';
-      if (!chat.messages.length) {
-        const welcome = document.createElement('div');
-        welcome.className = 'msg ai';
-        welcome.textContent = `Merhaba ${name}, bugün ne yapalım? Dosya ekleyebilir, mikrofonu açabilir veya Canlı Konuşma'ya geçebilirsin.`;
-        messagesBox.appendChild(welcome);
-      } else {
-        chat.messages.forEach(m => {
-          const div = document.createElement('div');
-          div.className = `msg ${m.role}`;
-          div.textContent = m.text;
-          if (m.files && m.files.length) {
-            const filesWrap = document.createElement('div');
-            filesWrap.className = 'msg-files';
-            m.files.forEach(f => {
-              if (f.dataUrl && f.type.startsWith('image/')) {
-                const img = document.createElement('img');
-                img.src = f.dataUrl;
-                img.alt = f.name;
-                filesWrap.appendChild(img);
-              } else {
-                const chip = document.createElement('div');
-                chip.className = 'chip';
-                chip.textContent = f.name;
-                filesWrap.appendChild(chip);
-              }
-            });
-            div.appendChild(filesWrap);
-          }
-          messagesBox.appendChild(div);
-        });
-      }
-      messagesBox.scrollTop = messagesBox.scrollHeight;
+      const chat = activeChat();
+      messagesEl.innerHTML = chat.messages.map(m => `
+        <div class="msg ${m.role}">${m.text.replace(/</g, '&lt;')}</div>
+      `).join('');
+      messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
-    async function askAI(text, files, chat) {
-      const endpoint = (state.endpoint || '/api/chat').trim();
+    async function pingAdmin(incMessage = false) {
       try {
-        const res = await fetch(endpoint, {
+        const r = await fetch('/api/admin', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            userName: state.userName,
-            message: text,
-            files: files.map(f => ({ name: f.name, type: f.type, dataUrl: f.dataUrl })),
-            history: chat.messages.slice(-8).map(m => ({ role: m.role, text: m.text }))
-          })
+          body: JSON.stringify({ action: 'ping', deviceId, userName, incMessage }),
         });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        return data.reply || 'Yanıt alındı.';
-      } catch {
-        const fileNote = files.length ? ` (${files.length} dosya eklendi)` : '';
-        return `${state.userName ? state.userName + ', ' : ''}mesajını aldım${fileNote}. Gerçek yapay zekâ cevapları için Vercel'de ${endpoint} rotasına API anahtarını bağlaman yeterli.`;
-      }
+        const data = await r.json();
+        if (data?.banned) {
+          bannerEl.style.display = 'block';
+          bannerEl.textContent = data.banReason || 'Bu cihaz DoraAI üzerinden engellendi.';
+        } else if (data?.maintenance) {
+          bannerEl.style.display = 'block';
+          bannerEl.textContent = data.maintenanceMsg || 'DoraAI şu an bakımda.';
+        } else {
+          bannerEl.style.display = 'none';
+        }
+      } catch {}
     }
 
-    async function sendMessage(text, fromLive = false) {
-      const cleanText = text.trim();
-      if (!cleanText && !pendingAttachments.length) return;
-
-      const chat = ensureChat();
-      const filesCopy = [...pendingAttachments];
-      pendingAttachments = [];
-      renderAttachments();
-
-      if (chat.messages.length === 0) {
-        chat.title = (cleanText || filesCopy[0]?.name || 'Yeni Sohbet').slice(0, 28);
-      }
-
-      chat.messages.push({ role: 'user', text: cleanText || '(Dosya gönderildi)', files: filesCopy });
-      saveState();
-      render();
-
-      if (fromLive) document.getElementById('liveStateText').textContent = 'Düşünüyor...';
-      const reply = await askAI(cleanText, filesCopy, chat);
-
-      chat.messages.push({ role: 'ai', text: reply });
-      saveState();
-      render();
-
-      if (fromLive) {
-        document.getElementById('liveStateText').textContent = 'Konuşuyor...';
-        document.getElementById('liveTranscript').textContent = reply.slice(0, 140);
-        speak(reply, true);
-      } else {
-        speak(reply, false);
-      }
-    }
-
-    // Modallar & Menü
-    const nameModal = document.getElementById('nameModal');
-    const nameInput = document.getElementById('nameInput');
-    if (!state.userName) nameModal.classList.add('open');
-
-    document.getElementById('saveNameBtn').onclick = () => {
-      const val = nameInput.value.trim();
-      if (!val) return;
-      state.userName = val;
-      saveState();
-      nameModal.classList.remove('open');
-      render();
-    };
-
-    document.getElementById('changeNameBtn').onclick = () => {
-      nameInput.value = state.userName || '';
-      nameModal.classList.add('open');
-    };
-
-    const downloadModal = document.getElementById('downloadModal');
-    document.getElementById('downloadBtn').onclick = () => downloadModal.classList.add('open');
-    document.getElementById('closeDownloadBtn').onclick = () => downloadModal.classList.remove('open');
-    document.getElementById('installPwaBtn').onclick = async () => {
-      if (deferredPrompt) {
-        deferredPrompt.prompt();
-        deferredPrompt = null;
-      } else {
-        document.getElementById('installPwaBtn').textContent = 'Tarayıcı Menüsünden "Ana Ekrana Ekle" Seç';
-      }
-    };
-
-    const settingsModal = document.getElementById('settingsModal');
-    document.getElementById('settingsBtn').onclick = () => {
-      document.getElementById('endpointInput').value = state.endpoint || '/api/chat';
-      settingsModal.classList.add('open');
-    };
-    document.getElementById('closeSettingsBtn').onclick = () => settingsModal.classList.remove('open');
-    document.getElementById('saveSettingsBtn').onclick = () => {
-      state.endpoint = document.getElementById('endpointInput').value.trim() || '/api/chat';
-      saveState();
-      settingsModal.classList.remove('open');
-      render();
-    };
-
-    document.getElementById('menuBtn').onclick = () => document.getElementById('sidebar').classList.toggle('open');
     document.getElementById('newChatBtn').onclick = () => {
-      const chat = { id: String(Date.now()), title: 'Yeni Sohbet', messages: [] };
-      state.chats.unshift(chat);
-      state.activeId = chat.id;
+      const id = 'c_' + Date.now();
+      state.chats.unshift({ id, title: 'Yeni Sohbet', messages: [{ role: 'assistant', text: `Merhaba ${userName}! Yeni sohbet hazır.` }] });
+      state.activeId = id;
       saveState();
       render();
     };
-    document.getElementById('clearHistoryBtn').onclick = () => {
-      state.chats = [];
-      state.activeId = null;
+
+    document.getElementById('clearBtn').onclick = () => {
+      localStorage.removeItem(STORE_KEY);
+      state = { activeId: 'c1', chats: [{ id: 'c1', title: 'Yeni Sohbet', messages: [{ role: 'assistant', text: `Merhaba ${userName}! Geçmiş temizlendi.` }] }] };
       saveState();
       render();
     };
+
+    document.getElementById('renameBtn').onclick = () => {
+      const next = prompt('Yeni adın:', userName);
+      if (next && next.trim()) {
+        userName = next.trim();
+        localStorage.setItem('dora_user_name', userName);
+        pingAdmin(false);
+      }
+    };
+
     document.getElementById('voiceToggleBtn').onclick = (e) => {
       voiceEnabled = !voiceEnabled;
       e.target.textContent = voiceEnabled ? 'Ses: Açık' : 'Ses: Kapalı';
     };
 
-    // Dosya Ekleme
-    const fileInput = document.getElementById('fileInput');
-    document.getElementById('attachBtn').onclick = () => fileInput.click();
-    fileInput.onchange = async () => {
-      for (const file of Array.from(fileInput.files || [])) {
-        const dataUrl = await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.readAsDataURL(file);
-        });
-        pendingAttachments.push({ name: file.name, type: file.type, dataUrl });
-      }
-      fileInput.value = '';
-      renderAttachments();
+    document.getElementById('liveBtn').onclick = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return alert('Tarayıcı sesli girişi desteklemiyor.');
+      const rec = new SR();
+      rec.lang = 'tr-TR';
+      rec.onresult = (ev) => {
+        document.getElementById('msgInput').value = ev.results[0][0].transcript;
+        document.getElementById('chatForm').requestSubmit();
+      };
+      rec.start();
     };
 
-    // Sesli Giriş & Canlı Konuşma
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    function startSpeech(toLive = false) {
-      if (!SpeechRec) {
-        document.getElementById('liveStateText').textContent = 'Bu tarayıcı ses tanımayı desteklemiyor.';
-        return;
+    document.getElementById('attachBtn').onclick = () => document.getElementById('fileInput').click();
+    document.getElementById('fileInput').onchange = async (e) => {
+      attachments = [];
+      for (const f of Array.from(e.target.files || [])) {
+        const base64 = await new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(String(r.result).split(',')[1] || '');
+          r.onerror = rej;
+          r.readAsDataURL(f);
+        });
+        attachments.push({ name: f.name, mimeType: f.type || 'application/octet-stream', data: base64 });
       }
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      recognition = new SpeechRec();
-      recognition.lang = 'tr-TR';
-      recognition.interimResults = false;
-      recognition.onstart = () => {
-        document.getElementById('liveOrb').classList.add('pulse');
-        document.getElementById('liveStateText').textContent = 'Seni dinliyorum...';
-      };
-      recognition.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
-        if (toLive) {
-          document.getElementById('liveTranscript').textContent = `"${transcript}"`;
-          sendMessage(transcript, true);
-        } else {
-          document.getElementById('promptInput').value = transcript;
-        }
-      };
-      recognition.onend = () => document.getElementById('liveOrb').classList.remove('pulse');
-      recognition.start();
+      if (attachments.length) {
+        document.getElementById('msgInput').placeholder = `${attachments.length} dosya eklendi...`;
+      }
+    };
+
+    document.getElementById('chatForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('msgInput');
+      const text = input.value.trim();
+      if (!text && attachments.length === 0) return;
+
+      const chat = activeChat();
+      if (chat.title === 'Yeni Sohbet' && text) chat.title = text.slice(0, 28);
+      chat.messages.push({ role: 'user', text: text || `[${attachments.length} dosya]` });
+      input.value = '';
+      input.placeholder = "DoraAI'a bir şey yaz...";
+      saveState();
+      render();
+      await pingAdmin(true);
+
+      const adminToken = sessionStorage.getItem('dora_admin_token') || '';
+      const headers = { 'Content-Type': 'application/json' };
+      if (adminToken) headers['x-admin-token'] = adminToken;
+
+      try {
+        const r = await fetch('/api/chat', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            message: text,
+            userName,
+            deviceId,
+            history: chat.messages.slice(-12),
+            attachments,
+          }),
+        });
+        const data = await r.json();
+        attachments = [];
+        const reply = r.ok ? (data.reply || 'Yanıt alınamadı.') : (data.error || 'İstek engellendi.');
+        chat.messages.push({ role: 'assistant', text: reply });
+        saveState();
+        render();
+        speak(reply);
+      } catch {
+        chat.messages.push({ role: 'assistant', text: 'Bağlantı hatası oluştu.' });
+        saveState();
+        render();
+      }
+    };
+
+    // Admin Panel
+    const modal = document.getElementById('doraAdminModal');
+    const panel = document.getElementById('doraAdminPanel');
+    const usersList = document.getElementById('doraUsersList');
+    const maintMsg = document.getElementById('doraMaintMsg');
+    const maintStatus = document.getElementById('doraMaintStatus');
+    let currentMaint = false;
+
+    document.getElementById('doraAdminBtn').onclick = () => {
+      modal.style.display = 'flex';
+      const savedToken = sessionStorage.getItem('dora_admin_token');
+      if (savedToken) loadPanel(savedToken);
+    };
+    document.getElementById('doraAdminClose').onclick = () => { modal.style.display = 'none'; };
+
+    document.getElementById('doraAdminLogin').onclick = async () => {
+      const token = document.getElementById('doraAdminPass').value.trim();
+      sessionStorage.setItem('dora_admin_token', token);
+      await loadPanel(token);
+    };
+
+    async function loadPanel(token) {
+      const r = await fetch('/api/admin', { headers: { 'x-admin-token': token } });
+      if (!r.ok) return alert('Şifre yanlış veya yetkisiz.');
+      const data = await r.json();
+      panel.style.display = 'block';
+      currentMaint = Boolean(data.maintenance);
+      maintMsg.value = data.maintenanceMsg || '';
+      maintStatus.textContent = 'Bakım Modu: ' + (currentMaint ? 'AÇIK' : 'KAPALI');
+      usersList.innerHTML = (data.users || []).map(u => `
+        <div class="dora-row">
+          <div>
+            <strong>${u.name || 'Anonim'}</strong> · mesaj: ${u.messages || 0}
+            <div style="font-size:11px;color:#9ca3af">${u.deviceId} · ${u.lastSeen || ''}</div>
+            ${u.banned ? `<div style="color:#f87171;font-size:11px">BANLI: ${u.banReason || ''}</div>` : ''}
+          </div>
+          <div>
+            ${u.banned
+              ? `<button onclick="window.__doraUnban('${u.deviceId}')">Ban Kaldır</button>`
+              : `<button onclick="window.__doraBan('${u.deviceId}')">Banla</button>`}
+          </div>
+        </div>
+      `).join('') || 'Henüz kullanıcı yok.';
     }
 
-    document.getElementById('micBtn').onclick = () => startSpeech(false);
-    document.getElementById('liveBtn').onclick = () => {
-      liveActive = true;
-      document.getElementById('liveOverlay').classList.add('open');
-      startSpeech(true);
-    };
-    document.getElementById('liveMicBtn').onclick = () => startSpeech(true);
-    document.getElementById('interruptBtn').onclick = () => {
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      document.getElementById('liveOrb').classList.remove('pulse');
-      startSpeech(true);
-    };
-    document.getElementById('closeLiveBtn').onclick = () => {
-      liveActive = false;
-      if (recognition) { try { recognition.stop(); } catch {} }
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      document.getElementById('liveOverlay').classList.remove('open');
+    document.getElementById('doraMaintToggle').onclick = async () => {
+      const token = sessionStorage.getItem('dora_admin_token') || '';
+      await fetch('/api/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-token': token },
+        body: JSON.stringify({ action: 'maintenance', maintenance: !currentMaint, maintenanceMsg: maintMsg.value }),
+      });
+      await loadPanel(token);
+      await pingAdmin(false);
     };
 
-    document.getElementById('chatForm').onsubmit = (e) => {
-      e.preventDefault();
-      const input = document.getElementById('promptInput');
-      const val = input.value;
-      input.value = '';
-      sendMessage(val, false);
+    window.__doraBan = async (targetId) => {
+      const token = sessionStorage.getItem('dora_admin_token') || '';
+      const reason = prompt('Ban sebebi:', 'Kötüye kullanım') || 'Kötüye kullanım';
+      await fetch('/api/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-token': token },
+        body: JSON.stringify({ action: 'ban', deviceId: targetId, banReason: reason }),
+      });
+      await loadPanel(token);
     };
 
+    window.__doraUnban = async (targetId) => {
+      const token = sessionStorage.getItem('dora_admin_token') || '';
+      await fetch('/api/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-token': token },
+        body: JSON.stringify({ action: 'unban', deviceId: targetId }),
+      });
+      await loadPanel(token);
+    };
+
+    document.getElementById('doraRefreshUsers').onclick = () => {
+      const token = sessionStorage.getItem('dora_admin_token') || '';
+      loadPanel(token);
+    };
+
+    pingAdmin(false);
     render();
   </script>
 </body>
