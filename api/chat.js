@@ -47,15 +47,15 @@ export default async function handler(req, res) {
   const lowerMsg = message.toLowerCase();
   const wantsPhoto =
     /^\/(foto|photo|resim|img)\b/i.test(lowerMsg) ||
-    /\b(fotoğraf|fotograf|foto|resim|görsel)\s*(at|gönder|ver|çiz|oluştur|yap)\b/i.test(lowerMsg) ||
-    /\b(bana|bir)\s+.*\b(fotoğrafı|fotografi|fotosu|resmi)\b/i.test(lowerMsg);
+    /(fotoğraf|fotograf|foto|resim|görsel|gorsel|çizim|cizim)/i.test(lowerMsg) &&
+      /(at|gönder|gonder|ver|çiz|ciz|oluştur|olustur|yap|üret|uret|bul)/i.test(lowerMsg);
 
   if (wantsPhoto) {
     let promptEn = message
       .replace(/^\/(foto|photo|resim|img)\s+/i, '')
-      .replace(/\b(bana|bir|şu|su|bu|lütfen|acilen)\b/gi, ' ')
-      .replace(/\b(fotoğraf|fotograf|fotoğrafı|fotografi|fotosu|foto|resim|resmi|görsel)\b/gi, ' ')
-      .replace(/\b(at|gönder|ver|çiz|oluştur|yap)\b/gi, ' ')
+      .replace(/\b(bana|bir|şu|su|bu|lütfen|acilen|tane)\b/gi, ' ')
+      .replace(/\b(fotoğraf|fotograf|fotoğrafı|fotografi|fotosu|foto|resim|resmi|görsel|gorsel|çizim|cizim)\b/gi, ' ')
+      .replace(/\b(at|gönder|gonder|ver|çiz|ciz|oluştur|olustur|yap|üret|uret|bul)\b/gi, ' ')
       .replace(/\s+/g, ' ')
       .trim();
 
@@ -74,7 +74,7 @@ export default async function handler(req, res) {
             {
               role: 'system',
               content:
-                'Convert the Turkish photo request into a short, realistic English image prompt. Return ONLY the English prompt.',
+                'Translate the Turkish image request into a short, realistic English prompt. Return ONLY the prompt.',
             },
             { role: 'user', content: promptEn },
           ],
