@@ -1021,5 +1021,25 @@
     render();
     openWelcomeIfNeeded();
   </script>
+  <div id="iosInstallModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#141821;color:#fff;border:1px solid #2b3344;border-radius:16px;max-width:380px;width:100%;padding:20px;font-family:system-ui,sans-serif;">
+    <h3 style="margin:0 0 8px;font-size:18px;">iPhone'a DoraAI Kur</h3>
+    <p style="margin:0 0 14px;color:#b8c2d6;font-size:14px;line-height:1.5;">
+      1. Sayfayı <b>Safari</b> ile aç.<br>
+      2. Alttaki <b>Paylaş</b> (↑) butonuna bas.<br>
+      3. <b>Ana Ekrana Ekle</b> → <b>Ekle</b> de.
+    </p>
+    <button onclick="document.getElementById('iosInstallModal').style.display='none'" style="width:100%;padding:10px;border:0;border-radius:10px;background:#3b82f6;color:#fff;font-weight:600;cursor:pointer;">
+      Tamam
+    </button>
+  </div>
+</div>
+
+<script>
+  function openIosInstallGuide() {
+    const modal = document.getElementById('iosInstallModal');
+    if (modal) modal.style.display = 'flex';
+  }
+</script>
 </body>
 </html>
