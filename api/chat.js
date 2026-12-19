@@ -34,15 +34,70 @@ export default async function handler(req, res) {
 
   const message = typeof body.message === 'string' ? body.message.trim() : '';
   const history = Array.isArray(body.history) ? body.history : [];
+  const attachments = Array.isArray(body.attachments) ? body.attachments : [];
   const userName =
     typeof body.userName === 'string' && body.userName.trim()
       ? body.userName.trim()
       : 'Dostum';
 
-  if (!message) {
+  if (!message && attachments.length === 0) {
     return res.status(400).json({ reply: 'Boş mesaj gönderilemez.' });
   }
 
+  // Resim oluşturma isteği mi kontrol et
+  const lowerMsg = message.toLowerCase();
+  const isImageRequest =
+    lowerMsg.includes('resim çiz') ||
+    lowerMsg.includes('resim oluştur') ||
+    lowerMsg.includes('görsel oluştur') ||
+    lowerMsg.includes('görsel çiz') ||
+    lowerMsg.includes('fotoğraf çiz') ||
+    lowerMsg.includes('fotoğraf oluştur') ||
+    lowerMsg.startsWith('/resim ') ||
+    lowerMsg.startsWith('/ciz ');
+
+  if (isImageRequest) {
+    // Groq'tan Türkçe isteği kaliteli İngilizce resim promptuna çevirmesini iste
+    let promptEn = message
+      .replace(/\/(resim|ciz)\s+/i, '')
+      .replace(/(resim|görsel|fotoğraf)\s*(çiz|oluştur|yap)/gi, '')
+      .trim();
+
+    try {
+      const pRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: 'openai/gpt-oss-120b',
+          messages: [
+            {
+              role: 'system',
+              content: 'Translate and expand the user image request into a concise, high-quality English image generation prompt. Return ONLY the English prompt, nothing else.',
+            },
+            { role: 'user', content: promptEn || message },
+          ],
+          max_tokens: 120,
+          temperature: 0.7,
+        }),
+      });
+      const pData = await pRes.json();
+      const translated = pData?.choices?.[0]?.message?.content?.trim();
+      if (translated) promptEn = translated;
+    } catch {}
+
+    const seed = Math.floor(Math.random() * 1000000);
+    const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(promptEn)}?width=1024&height=1024&nologo=true&seed=${seed}`;
+
+    return res.status(200).json({
+      reply: `İşte çizdiğim görsel ${userName}! 🎨`,
+      imageUrl,
+    });
+  }
+
+  // Normal sohbet
   const systemInstruction = [
     'Senin adın DoraAI.',
     `Kullanıcıya hitap ederken gerektiğinde "${userName}" adını kullan.`,
@@ -64,7 +119,7 @@ export default async function handler(req, res) {
         role: item.role === 'assistant' || item.role === 'model' ? 'assistant' : 'user',
         content: item.text.slice(0, 1000),
       })),
-    { role: 'user', content: message },
+    { role: 'user', content: message || 'Bir dosya gönderdim.' },
   ];
 
   const models = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'];
