@@ -70,7 +70,9 @@ export default async function handler(req, res) {
 
     const hasNight = norm.includes('gece');
     const baseSubject = promptEn || 'cyberpunk red sports car';
-    let finalPrompt = hasNight ? `${baseSubject}, night photography, realistic` : `${baseSubject}, realistic photo`;
+    let finalPrompt = hasNight
+      ? `${baseSubject}, night photography, ultra realistic`
+      : `${baseSubject}, ultra realistic, high detail`;
 
     try {
       const pRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -97,7 +99,6 @@ export default async function handler(req, res) {
       if (translated) finalPrompt = translated;
     } catch {}
 
-    // 1) Önce Hugging Face (varsa HF_TOKEN ile direkt resim üret)
     const hfToken = process.env.HF_TOKEN;
     if (hfToken) {
       try {
@@ -123,23 +124,30 @@ export default async function handler(req, res) {
       } catch {}
     }
 
-    // 2) Pollinations dene ama "Busy right now" görseli gelirse yakala
-    const seed = Math.floor(Math.random() * 1000000);
+    const seed = Math.floor(Math.random() * 100000000);
+    const nonce = Date.now().toString(36);
     const pollinationsUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(
       finalPrompt
-    )}?width=1024&height=1024&nologo=true&seed=${seed}`;
+    )}?width=1024&height=1024&nologo=true&seed=${seed}&nonce=${nonce}`;
 
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 9000);
-      const imgRes = await fetch(pollinationsUrl, { signal: ctrl.signal });
+      const imgRes = await fetch(pollinationsUrl, {
+        signal: ctrl.signal,
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-cache' },
+      });
       clearTimeout(timer);
 
       if (imgRes.ok) {
         const buf = Buffer.from(await imgRes.arrayBuffer());
         const mime = imgRes.headers.get('content-type') || 'image/jpeg';
-        // Pollinations kuyruk doluyken küçük hata görseli döndürebiliyor
-        if (buf.length > 35000 && mime.startsWith('image/')) {
+        const textSample = buf.slice(0, 500).toString('utf8').toLowerCase();
+        const looksLikeBusyCard =
+          textSample.includes('busy right now') || textSample.includes('enter.pollinations.ai');
+
+        if (!looksLikeBusyCard && buf.length > 35000 && mime.startsWith('image/')) {
           return res.status(200).json({
             reply: `Al bakalım ${userName}, görsel hazır 📸`,
             imageUrl: `data:${mime};base64,${buf.toString('base64')}`,
@@ -149,7 +157,7 @@ export default async function handler(req, res) {
     } catch {}
 
     return res.status(200).json({
-      reply: `Görsel servisi şu an yoğun ${userName}, 10-15 saniye sonra tekrar dene (istersen Vercel'e ücretsiz HF_TOKEN eklersen kuyruğa takılmaz).`,
+      reply: `Görsel servisi şu an yanlış/yoğun görsel döndürdü ${userName}, Vercel'e HF_TOKEN eklersen direkt doğru görsel gelir.`,
     });
   }
 
