@@ -10,15 +10,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Build Electron EXE
-        shell: pwsh
+        shell: bash
         run: |
-          mkdir dora-desktop
+          mkdir -p dora-desktop
           cd dora-desktop
           npm init -y
           npm install --save-dev electron electron-builder
-          @'
+          cat << 'EOF' > main.js
           const { app, BrowserWindow } = require('electron');
           function createWindow() {
             const win = new BrowserWindow({
@@ -31,15 +31,8 @@ jobs:
           }
           app.whenReady().then(createWindow);
           app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
-          '@ | Set-Content main.js
-          $pkg = Get-Content package.json | ConvertFrom-Json
-          $pkg.main = "main.js"
-          $pkg.build = @{
-            appId = "com.doraai.app"
-            productName = "DoraAI"
-            win = @{ target = "nsis" }
-          }
-          $pkg | ConvertTo-Json -Depth 6 | Set-Content package.json
+          EOF
+          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.main='main.js';p.build={appId:'com.doraai.app',productName:'DoraAI',win:{target:'nsis'}};fs.writeFileSync('package.json',JSON.stringify(p,null,2));"
           npx electron-builder --win nsis --publish never
       - name: Upload EXE
         uses: actions/upload-artifact@v4
