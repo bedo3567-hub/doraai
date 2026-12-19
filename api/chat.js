@@ -51,63 +51,57 @@ export default async function handler(req, res) {
     `Kullanıcıya hitap ederken gerektiğinde "${userName}" adını kullan.`,
     'Asla kendini Google, Gemini, Bard veya başka bir yapay zekâ modeli olarak tanıtma.',
     'Kimlik sorulursa yalnızca DoraAI olduğunu söyle.',
+    'Kısa, net ve hızlı cevap ver.',
   ].join(' ');
 
   const contents = history
-    .slice(-12)
+    .slice(-6)
     .filter((item) => item && typeof item.text === 'string' && item.text.trim())
     .map((item) => ({
       role: item.role === 'assistant' || item.role === 'model' ? 'model' : 'user',
-      parts: [{ text: item.text }],
+      parts: [{ text: item.text.slice(0, 1000) }],
     }));
 
   const parts = [];
   if (message) parts.push({ text: message });
-  for (const file of attachments) {
+  for (const file of attachments.slice(0, 3)) {
     if (file?.data && file?.mimeType) {
       parts.push({ inlineData: { mimeType: file.mimeType, data: file.data } });
     }
   }
   if (parts.length) contents.push({ role: 'user', parts });
 
-  // Hesapta gerçekten desteklenen modeli bul
-  let candidateModels = [];
-  try {
-    const listRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
-    );
-    const listData = await listRes.json();
-    if (Array.isArray(listData?.models)) {
-      candidateModels = listData.models
-        .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-        .map((m) => String(m.name || '').replace(/^models\//, ''))
-        .filter((name) => name.includes('flash') || name.includes('gemini'));
-    }
-  } catch {}
-
-  const fallbackModels = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-lite', 'gemini-1.5-flash'];
-  const models = [...new Set([...candidateModels.slice(0, 4), ...fallbackModels])];
-
-  let lastError = 'Uygun model bulunamadı.';
+  const models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash-lite'];
+  let lastError = 'Yanıt alınamadı.';
 
   for (const model of models) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+
     try {
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemInstruction }] },
             contents,
+            generationConfig: {
+              maxOutputTokens: 800,
+              temperature: 0.7,
+            },
           }),
         }
       );
 
+      clearTimeout(timer);
       const data = await response.json();
 
       if (!response.ok) {
         lastError = `API Hatası (${response.status}) [${model}]: ${data?.error?.message || 'Bilinmeyen hata'}`;
+        if (response.status === 401 || response.status === 403) break;
         continue;
       }
 
@@ -121,7 +115,11 @@ export default async function handler(req, res) {
         return res.status(200).json({ reply, model });
       }
     } catch (err) {
-      lastError = `Bağlantı Hatası [${model}]: ${err?.message || 'fetch failed'}`;
+      clearTimeout(timer);
+      lastError =
+        err?.name === 'AbortError'
+          ? `Zaman aşımı [${model}]`
+          : `Bağlantı Hatası [${model}]: ${err?.message || 'fetch failed'}`;
     }
   }
 
