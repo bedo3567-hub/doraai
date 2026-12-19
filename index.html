@@ -183,7 +183,6 @@
     }
     .send-btn{background:var(--accent);border-color:transparent;color:#fff;font-weight:700}
 
-    /* Canlı Konuşma Tam Ekran */
     .live-overlay{
       position:fixed;
       inset:0;
@@ -226,7 +225,6 @@
     .live-heading{margin:0 0 8px;font-size:24px;font-weight:700}
     .live-sub{margin:0;color:var(--muted);font-size:15px}
 
-    /* Bakım / Ban Ekranı */
     .lock-screen{position:fixed;inset:0;top:58px;z-index:150;display:none;align-items:center;justify-content:center;background:#050608;padding:24px;text-align:center}
     .lock-card{max-width:440px;width:100%;padding:28px 22px;border-radius:18px;background:#0d0f14;border:1px solid #1e2230}
     .lock-card img{width:46px;height:46px;margin-bottom:14px;opacity:.92}
@@ -234,7 +232,6 @@
     .lock-sub{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.55}
     .lock-badge{display:inline-block;padding:6px 12px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.06);color:#d1d5db;border:1px solid rgba(255,255,255,.1)}
 
-    /* Modallar */
     .modal{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.78);padding:16px}
     .modal-box{width:100%;max-width:620px;max-height:88vh;overflow:auto;background:#12141a;border:1px solid var(--line);border-radius:18px;padding:20px}
     .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
@@ -262,7 +259,6 @@
     .dl-desc{font-size:12.5px;color:var(--muted);margin-top:2px}
     .dora-row{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
 
-    /* Hoş Geldiniz Modalı */
     .welcome-modal{position:fixed;inset:0;z-index:20000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.86);padding:16px}
     .welcome-box{width:100%;max-width:440px;background:#16181d;border:1px solid var(--line);border-radius:18px;padding:28px 24px}
     .welcome-title{margin:0 0 8px;font-size:24px;font-weight:800}
@@ -337,7 +333,6 @@
     </main>
   </div>
 
-  <!-- Canlı Konuşma Ekranı -->
   <div id="liveOverlay" class="live-overlay" aria-live="polite">
     <div class="live-top">
       <div class="live-status">
@@ -356,7 +351,6 @@
     </div>
   </div>
 
-  <!-- İndir Modalı -->
   <div id="doraDownloadModal" class="modal">
     <div class="modal-box" style="max-width:460px">
       <div class="modal-head">
@@ -384,7 +378,6 @@
     </div>
   </div>
 
-  <!-- Görünüm ve Ayarlar Modalı -->
   <div id="settingsModal" class="modal">
     <div class="modal-box">
       <div class="modal-head">
@@ -452,7 +445,6 @@
     </div>
   </div>
 
-  <!-- Admin Modalı -->
   <div id="doraAdminModal" class="modal">
     <div class="modal-box">
       <div class="modal-head">
@@ -475,7 +467,6 @@
     </div>
   </div>
 
-  <!-- Hoş Geldiniz Modalı -->
   <div id="welcomeModal" class="welcome-modal">
     <div class="welcome-box">
       <h2 class="welcome-title">Hoş Geldiniz!</h2>
@@ -486,9 +477,8 @@
   </div>
 
   <script>
-    // Direkt indirme URL'leri (GitHub repo sayfası değil, doğrudan .exe / .apk dosya linki)
     const DOWNLOAD_URLS = {
-      exe: '',
+      exe: 'https://github.com/bedo3567-hub/doraai/releases/download/v1.0.0/DoraAI.Setup.1.0.0.exe',
       apk: '',
     };
 
@@ -711,7 +701,6 @@
       }
     }
 
-    // Çekmece
     document.getElementById('drawerToggleBtn').onclick = () => drawerEl.classList.toggle('closed');
     document.getElementById('drawerCloseBtn').onclick = () => drawerEl.classList.add('closed');
 
@@ -735,7 +724,6 @@
       e.target.textContent = voiceEnabled ? '🔊 Sesli Yanıt: Açık' : '🔇 Sesli Yanıt: Kapalı';
     };
 
-    // Tek seferlik mikrofon
     micBtn.onclick = () => {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) return alert('Tarayıcı sesli girişi desteklemiyor.');
@@ -748,7 +736,6 @@
       rec.start();
     };
 
-    // Canlı Konuşma Modu
     const liveOverlay = document.getElementById('liveOverlay');
     const liveOrb = document.getElementById('liveOrb');
     const liveHeading = document.getElementById('liveHeading');
@@ -803,14 +790,13 @@
       liveOverlay.style.display = 'none';
     };
 
-    // İndir Modalı
     const dlModal = document.getElementById('doraDownloadModal');
     document.getElementById('downloadBtn').onclick = () => { dlModal.style.display = 'flex'; };
     document.getElementById('doraDownloadClose').onclick = () => { dlModal.style.display = 'none'; };
 
     function triggerDirectDownload(url, fileName, statusEl) {
       if (!url) {
-        alert(`${fileName} için doğrudan indirme linki henüz eklenmedi. Release dosyasının direkt URL'sini DOWNLOAD_URLS içine yapıştır.`);
+        alert(`${fileName} için doğrudan indirme linki henüz eklenmedi.`);
         return;
       }
       const prev = statusEl.textContent;
@@ -829,9 +815,8 @@
     document.getElementById('dlApkBtn').onclick = () =>
       triggerDirectDownload(DOWNLOAD_URLS.apk, 'DoraAI.apk', document.getElementById('dlApkStatus'));
     document.getElementById('dlExeBtn').onclick = () =>
-      triggerDirectDownload(DOWNLOAD_URLS.exe, 'DoraAI-Setup.exe', document.getElementById('dlExeStatus'));
+      triggerDirectDownload(DOWNLOAD_URLS.exe, 'DoraAI.Setup.1.0.0.exe', document.getElementById('dlExeStatus'));
 
-    // Görünüm ve Ayarlar Modalı
     const settingsModal = document.getElementById('settingsModal');
     const prefName = document.getElementById('prefName');
     const prefTone = document.getElementById('prefTone');
@@ -894,7 +879,6 @@
       settingsModal.style.display = 'none';
     };
 
-    // Dosya Ekleme
     attachBtn.onclick = () => {
       const isAdminLogged = Boolean(sessionStorage.getItem('dora_admin_token'));
       if (!isBanned && !(isMaintenance && !isAdminLogged)) document.getElementById('fileInput').click();
@@ -925,7 +909,6 @@
       await sendToAI(text, pending, false);
     };
 
-    // Admin Paneli
     const adminModal = document.getElementById('doraAdminModal');
     const adminPanel = document.getElementById('doraAdminPanel');
     const usersList = document.getElementById('doraUsersList');
@@ -991,7 +974,6 @@
 
     document.getElementById('doraRefreshUsers').onclick = () => loadPanel(sessionStorage.getItem('dora_admin_token') || '');
 
-    // Hoş Geldiniz Modalı
     const WELCOME_KEY = 'dora_welcomed_v1';
     const welcomeModal = document.getElementById('welcomeModal');
     const welcomeNameInput = document.getElementById('welcomeNameInput');
