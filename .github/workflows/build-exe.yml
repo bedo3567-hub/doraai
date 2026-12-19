@@ -1,0 +1,48 @@
+name: Build DoraAI EXE
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build Electron EXE
+        shell: pwsh
+        run: |
+          mkdir dora-desktop
+          cd dora-desktop
+          npm init -y
+          npm install --save-dev electron electron-builder
+          @'
+          const { app, BrowserWindow } = require('electron');
+          function createWindow() {
+            const win = new BrowserWindow({
+              width: 1280,
+              height: 820,
+              autoHideMenuBar: true,
+              webPreferences: { nodeIntegration: false, contextIsolation: true }
+            });
+            win.loadURL('https://doraai-theta.vercel.app');
+          }
+          app.whenReady().then(createWindow);
+          app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+          '@ | Set-Content main.js
+          $pkg = Get-Content package.json | ConvertFrom-Json
+          $pkg.main = "main.js"
+          $pkg.build = @{
+            appId = "com.doraai.app"
+            productName = "DoraAI"
+            win = @{ target = "nsis" }
+          }
+          $pkg | ConvertTo-Json -Depth 6 | Set-Content package.json
+          npx electron-builder --win nsis --publish never
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: DoraAI-EXE
+          path: dora-desktop/dist/*.exe
