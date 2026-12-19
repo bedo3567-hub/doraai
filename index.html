@@ -5,69 +5,286 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>DoraAI</title>
   <link rel="icon" href="/logo.svg" />
-  <meta name="theme-color" content="#6366f1" />
+  <meta name="theme-color" content="#3b82f6" />
   <style>
-    :root{--bg:#0b0c10;--panel:#13151d;--panel2:#1b1e29;--line:#262b3b;--text:#f3f4f6;--muted:#9ca3af;--accent:#6366f1;--danger:#ef4444}
+    :root{
+      --bg:#090a0d;
+      --panel:#111318;
+      --panel2:#181b22;
+      --line:#252a36;
+      --text:#f3f4f6;
+      --muted:#9ca3af;
+      --accent:#3b82f6;
+      --accent2:#a855f7;
+      --danger:#ef4444;
+      --ok:#10b981;
+      --font-size:15px;
+      --radius:14px;
+      --backdrop-blur:4px;
+    }
     *{box-sizing:border-box}
-    html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;height:100dvh;max-width:100%;overflow-x:hidden;display:flex;flex-direction:column}
-    header{position:relative;z-index:200;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel);gap:10px;flex-wrap:wrap;max-width:100%}
-    .brand{display:flex;align-items:center;gap:10px;font-weight:700}
-    .brand img{width:26px;height:26px}
-    .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:100%}
-    button,input{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;max-width:100%}
-    button{cursor:pointer}
-    button:disabled,input:disabled{opacity:.5;cursor:not-allowed}
-    button.primary{background:var(--accent);border-color:transparent;font-weight:600}
+    html,body{
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+      height:100dvh;
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+    }
+    #bgLayer{
+      position:fixed;
+      inset:0;
+      z-index:0;
+      background-color:var(--bg);
+      background-size:cover;
+      background-position:center;
+      filter:blur(var(--backdrop-blur));
+      transform:scale(1.06);
+      pointer-events:none;
+    }
+    header{
+      position:relative;
+      z-index:20;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:10px 16px;
+      border-bottom:1px solid var(--line);
+      background:rgba(17,19,24,.88);
+      backdrop-filter:blur(10px);
+      gap:10px;
+    }
+    .hdr-left,.hdr-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px}
+    .brand img{width:24px;height:24px}
+    button,input,select{
+      font:inherit;
+      color:var(--text);
+      background:var(--panel2);
+      border:1px solid var(--line);
+      border-radius:10px;
+      padding:8px 12px;
+    }
+    button{cursor:pointer;transition:opacity .15s,border-color .15s,background .15s}
+    button:hover:not(:disabled){border-color:#3d4559}
+    button:disabled,input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
+    button.primary{background:var(--accent);border-color:transparent;color:#fff;font-weight:600}
+    button.live-pill{background:rgba(16,185,129,.16);border-color:rgba(16,185,129,.45);color:#6ee7b7;font-weight:600}
     button.danger{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.4);color:#fca5a5}
-    .layout{flex:1;display:grid;grid-template-columns:250px 1fr;min-height:0;max-width:100%}
-    aside{border-right:1px solid var(--line);background:var(--panel);padding:12px;display:flex;flex-direction:column;gap:8px;overflow:auto}
-    .conv{padding:10px;border-radius:10px;background:transparent;border:1px solid transparent;text-align:left;width:100%}
+    .icon-btn{width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:17px}
+
+    .app-shell{position:relative;z-index:10;flex:1;display:flex;min-height:0;overflow:hidden}
+    .drawer{
+      width:270px;
+      flex-shrink:0;
+      background:rgba(17,19,24,.94);
+      border-right:1px solid var(--line);
+      display:flex;
+      flex-direction:column;
+      padding:14px;
+      gap:10px;
+      transition:transform .2s ease,width .2s ease;
+    }
+    .drawer.closed{display:none}
+    .drawer-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .drawer-title{font-weight:700;font-size:15px}
+    .conv-list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-top:4px}
+    .conv-label{font-size:11px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;margin-bottom:4px}
+    .conv{
+      width:100%;
+      text-align:left;
+      background:transparent;
+      border:1px solid transparent;
+      padding:10px 12px;
+      border-radius:10px;
+      font-size:13.5px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
     .conv.active{background:var(--panel2);border-color:var(--line)}
-    main{display:flex;flex-direction:column;min-height:0;max-width:100%}
-    .messages{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
-    .msg{width:fit-content;max-width:min(68%,620px);padding:9px 13px;border-radius:14px;white-space:pre-line;word-break:break-word;line-height:1.45;font-size:14px}
-    .msg.user{align-self:flex-end;background:var(--accent);max-width:min(52%,420px)}
-    .msg.assistant{align-self:flex-start;background:var(--panel2);border:1px solid var(--line)}
-    .msg img{display:block;max-width:100%;width:280px;border-radius:10px;margin-top:8px;border:1px solid var(--line)}
-    .composer{border-top:1px solid var(--line);padding:12px 16px;background:var(--panel);display:flex;gap:8px;align-items:center;max-width:100%}
-    .composer input[type="text"]{flex:1;min-width:0}
+    .drawer-empty{color:var(--muted);font-size:13px;padding:12px 4px}
+    .drawer-footer{display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
+
+    main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+    .messages{
+      flex:1;
+      overflow:auto;
+      padding:24px 18px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+    }
+    .hero-empty{
+      margin:auto;
+      text-align:center;
+      max-width:520px;
+      padding:24px;
+    }
+    .hero-title{
+      margin:0 0 8px;
+      font-size:clamp(30px,5vw,44px);
+      font-weight:800;
+      letter-spacing:-.02em;
+      background:linear-gradient(90deg,var(--accent),var(--accent2));
+      -webkit-background-clip:text;
+      background-clip:text;
+      color:transparent;
+    }
+    .hero-sub{margin:0;color:var(--muted);font-size:15px}
+
+    .msg{
+      width:fit-content;
+      max-width:min(72%,660px);
+      padding:11px 15px;
+      border-radius:var(--radius);
+      white-space:pre-line;
+      word-break:break-word;
+      line-height:1.5;
+      font-size:var(--font-size);
+    }
+    .msg.user{align-self:flex-end;background:var(--accent);color:#fff;max-width:min(58%,460px)}
+    .msg.assistant{align-self:flex-start;background:rgba(24,27,34,.92);border:1px solid var(--line)}
+    .msg.bubble-sharp{border-radius:4px}
+    .msg.bubble-pill{border-radius:22px}
+    .msg img{display:block;max-width:100%;width:300px;border-radius:10px;margin-top:8px;border:1px solid var(--line)}
+
+    .composer-wrap{padding:12px 16px 18px;background:linear-gradient(to top,rgba(9,10,13,.96),rgba(9,10,13,.65),transparent)}
+    .composer{
+      max-width:820px;
+      margin:0 auto;
+      background:rgba(24,27,34,.95);
+      border:1px solid var(--line);
+      border-radius:999px;
+      padding:6px 8px 6px 12px;
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    .composer input[type="text"]{
+      flex:1;
+      min-width:0;
+      background:transparent;
+      border:none;
+      outline:none;
+      padding:8px 4px;
+      font-size:var(--font-size);
+    }
+    .round-btn{
+      width:38px;
+      height:38px;
+      border-radius:999px;
+      padding:0;
+      display:grid;
+      place-items:center;
+      flex-shrink:0;
+    }
+    .send-btn{background:var(--accent);border-color:transparent;color:#fff;font-weight:700}
+
+    /* Canlı Konuşma Tam Ekran */
+    .live-overlay{
+      position:fixed;
+      inset:0;
+      z-index:500;
+      display:none;
+      flex-direction:column;
+      justify-content:space-between;
+      align-items:center;
+      padding:24px;
+      background:#07080b;
+    }
+    .live-top{width:100%;max-width:960px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .live-status{
+      padding:7px 14px;
+      border-radius:999px;
+      background:#14171f;
+      border:1px solid var(--line);
+      font-size:13px;
+      color:#d1d5db;
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    .live-dot{width:8px;height:8px;border-radius:999px;background:var(--ok)}
+    .live-center{text-align:center;max-width:560px}
+    .live-orb{
+      width:118px;
+      height:118px;
+      margin:0 auto 24px;
+      border-radius:999px;
+      display:grid;
+      place-items:center;
+      font-size:38px;
+      background:radial-gradient(circle at 35% 30%,rgba(99,102,241,.55),rgba(24,27,34,.95));
+      border:2px solid rgba(129,140,248,.45);
+      transition:transform .2s ease,box-shadow .2s ease;
+    }
+    .live-orb.speaking{transform:scale(1.08);box-shadow:0 0 42px rgba(99,102,241,.45)}
+    .live-orb.listening{border-color:rgba(16,185,129,.75);box-shadow:0 0 36px rgba(16,185,129,.3)}
+    .live-heading{margin:0 0 8px;font-size:24px;font-weight:700}
+    .live-sub{margin:0;color:var(--muted);font-size:15px}
+
+    /* Bakım / Ban Ekranı */
     .lock-screen{position:fixed;inset:0;top:58px;z-index:150;display:none;align-items:center;justify-content:center;background:#050608;padding:24px;text-align:center}
     .lock-card{max-width:440px;width:100%;padding:28px 22px;border-radius:18px;background:#0d0f14;border:1px solid #1e2230}
     .lock-card img{width:46px;height:46px;margin-bottom:14px;opacity:.92}
-    .lock-title{margin:0 0 8px;font-size:22px;font-weight:700;letter-spacing:-.01em}
-    .lock-sub{margin:0 0 14px;color:#9ca3af;font-size:14px;line-height:1.55}
+    .lock-title{margin:0 0 8px;font-size:22px;font-weight:700}
+    .lock-sub{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.55}
     .lock-badge{display:inline-block;padding:6px 12px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.06);color:#d1d5db;border:1px solid rgba(255,255,255,.1)}
+
+    /* Modallar */
     .modal{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.78);padding:16px}
-    .modal-box{width:100%;max-width:680px;max-height:85vh;overflow:auto;background:#111115;border:1px solid var(--line);border-radius:14px;padding:18px}
+    .modal-box{width:100%;max-width:620px;max-height:88vh;overflow:auto;background:#12141a;border:1px solid var(--line);border-radius:18px;padding:20px}
+    .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+    .settings-card{background:#181b22;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+    .settings-card-title{font-weight:700;font-size:14px;margin-bottom:10px;color:#93c5fd}
+    .field-label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .swatches{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+    .swatch{width:34px;height:34px;border-radius:999px;padding:0;border:3px solid transparent}
+    .swatch.active{border-color:#fff;transform:scale(1.06)}
+    .dl-card{
+      width:100%;
+      display:flex;
+      align-items:center;
+      gap:14px;
+      text-align:left;
+      padding:14px 16px;
+      border-radius:14px;
+      background:#191c24;
+      border:1px solid var(--line);
+      margin-bottom:10px;
+    }
+    .dl-icon{font-size:26px}
+    .dl-title{font-weight:700;font-size:15px}
+    .dl-desc{font-size:12.5px;color:var(--muted);margin-top:2px}
     .dora-row{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
-    .dl-btn{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+
     @media (max-width:768px){
-      .layout{grid-template-columns:1fr}
-      aside{display:none}
-      header{padding:10px 12px}
-      .controls{gap:6px}
-      .controls button{padding:6px 9px;font-size:13px}
-      .messages{padding:14px 12px}
-      .msg{max-width:82%;font-size:13.5px}
-      .msg.user{max-width:78%}
-      .msg img{width:100%}
-      .composer{padding:10px;gap:6px}
-      .composer button{padding:8px 10px;font-size:13px}
-      .lock-screen{top:96px}
+      .drawer{position:fixed;inset:0 auto 0 0;z-index:300;box-shadow:0 12px 40px rgba(0,0,0,.65)}
+      .grid-2{grid-template-columns:1fr}
+      .msg{max-width:84%}
+      .hdr-right button:not(#downloadBtn):not(#liveBtn){padding:7px 9px;font-size:12.5px}
     }
   </style>
 </head>
 <body>
+  <div id="bgLayer"></div>
+
   <header>
-    <div class="brand">
-      <img src="/logo.svg" alt="DoraAI" />
-      <span>DoraAI</span>
+    <div class="hdr-left">
+      <button id="drawerToggleBtn" class="icon-btn" type="button" title="Menü">☰</button>
+      <div class="brand">
+        <img src="/logo.svg" alt="DoraAI" />
+        <span>DoraAI</span>
+      </div>
     </div>
-    <div class="controls">
-      <button id="voiceToggleBtn" type="button">Ses: Kapalı</button>
-      <button id="liveBtn" type="button">Canlı Konuşma</button>
-      <button id="renameBtn" type="button">Adımı Değiştir</button>
-      <button id="downloadBtn" class="primary" type="button">İndir</button>
+    <div class="hdr-right">
+      <button id="liveBtn" class="live-pill" type="button">📞 Canlı Konuş</button>
+      <button id="downloadBtn" class="primary" type="button">↓ İndir</button>
+      <button id="settingsBtn" class="icon-btn" type="button" title="Görünüm ve Ayarlar">⚙</button>
       <button id="doraAdminBtn" type="button">Admin</button>
     </div>
   </header>
@@ -81,52 +298,158 @@
     </div>
   </div>
 
-  <div class="layout">
-    <aside>
+  <div class="app-shell">
+    <aside id="drawer" class="drawer">
+      <div class="drawer-top">
+        <span class="drawer-title">DoraAI</span>
+        <button id="drawerCloseBtn" type="button">✕</button>
+      </div>
       <button id="newChatBtn" class="primary" type="button">+ Yeni Sohbet</button>
-      <div id="convList"></div>
-      <div style="margin-top:auto">
-        <button id="clearBtn" class="danger" style="width:100%" type="button">Geçmişi Temizle</button>
+      <div class="conv-list">
+        <div class="conv-label">Sohbet Geçmişi</div>
+        <div id="convList"></div>
+      </div>
+      <div class="drawer-footer">
+        <button id="voiceToggleBtn" type="button">🔇 Sesli Yanıt: Kapalı</button>
+        <button id="clearBtn" class="danger" type="button">Geçmişi Temizle</button>
       </div>
     </aside>
 
     <main>
       <div id="messages" class="messages"></div>
-      <form id="chatForm" class="composer">
-        <input id="fileInput" type="file" accept="image/*" multiple style="display:none" />
-        <button id="attachBtn" type="button">Dosya</button>
-        <input id="msgInput" type="text" placeholder="DoraAI'a bir şey yaz..." autocomplete="off" />
-        <button id="sendBtn" class="primary" type="submit">Gönder</button>
-      </form>
+      <div class="composer-wrap">
+        <form id="chatForm" class="composer">
+          <input id="fileInput" type="file" accept="image/*" multiple style="display:none" />
+          <button id="attachBtn" class="round-btn" type="button" title="Dosya Ekle">📎</button>
+          <input id="msgInput" type="text" placeholder="Bir mesaj yazın, konuşun veya dosya ekleyin..." autocomplete="off" />
+          <button id="micBtn" class="round-btn" type="button" title="Sesle Yaz">🎤</button>
+          <button id="sendBtn" class="round-btn send-btn" type="submit" title="Gönder">➤</button>
+        </form>
+      </div>
     </main>
   </div>
 
-  <div id="doraDownloadModal" class="modal">
-    <div class="modal-box" style="max-width:420px;text-align:left">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-        <strong>DoraAI İndir</strong>
-        <button id="doraDownloadClose" type="button">Kapat</button>
+  <!-- Canlı Konuşma Ekranı -->
+  <div id="liveOverlay" class="live-overlay" aria-live="polite">
+    <div class="live-top">
+      <div class="live-status">
+        <span class="live-dot"></span>
+        <span>DoraAI Canlı • Evrensel Otomatik Dil</span>
       </div>
-      <p style="font-size:13px;color:#9ca3af;margin:0 0 12px">
-        Sayfadan ayrılmadan doğrudan kurulum dosyasını indir:
+      <button id="liveExitBtn" type="button">✕ Sohbete Dön</button>
+    </div>
+    <div class="live-center">
+      <div id="liveOrb" class="live-orb">🔊</div>
+      <h2 id="liveHeading" class="live-heading">Seni dinliyorum...</h2>
+      <p id="liveCaption" class="live-sub">Hangi dilde konuşursan o dilde yanıt veririm.</p>
+    </div>
+    <div>
+      <button id="liveInterruptBtn" type="button">■ Sözünü Kes</button>
+    </div>
+  </div>
+
+  <!-- İndir Modalı -->
+  <div id="doraDownloadModal" class="modal">
+    <div class="modal-box" style="max-width:460px">
+      <div class="modal-head">
+        <strong style="font-size:17px">DoraAI Uygulamasını İndir</strong>
+        <button id="doraDownloadClose" type="button">✕</button>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin:0 0 14px">
+        Cihazınıza uygun kurulum dosyasını seçin:
       </p>
-      <button id="dlExeBtn" class="primary dl-btn" type="button">
-        <span>Windows Kurulum (.EXE)</span>
-        <span id="dlExeStatus" style="font-size:12px;opacity:.9">İndir</span>
+      <button id="dlApkBtn" class="dl-card" type="button">
+        <span class="dl-icon">🤖</span>
+        <div style="flex:1">
+          <div class="dl-title">APK Olarak İndir (Android)</div>
+          <div id="dlApkStatus" class="dl-desc">Android cihazlar için kurulum paketi</div>
+        </div>
       </button>
-      <button id="dlApkBtn" class="dl-btn" type="button">
-        <span>Android Kurulum (.APK)</span>
-        <span id="dlApkStatus" style="font-size:12px;color:#9ca3af">İndir</span>
+      <button id="dlExeBtn" class="dl-card" type="button">
+        <span class="dl-icon">💻</span>
+        <div style="flex:1">
+          <div class="dl-title">Windows İçin İndir (.exe)</div>
+          <div id="dlExeStatus" class="dl-desc">Windows bilgisayarlar için kurulum dosyası</div>
+        </div>
       </button>
       <button id="pwaInstallBtn" style="width:100%" type="button">Tarayıcıdan Yükle (PWA)</button>
     </div>
   </div>
 
+  <!-- Görünüm ve Ayarlar Modalı -->
+  <div id="settingsModal" class="modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong style="font-size:17px">⚙ Görünüm ve Ayarlar</strong>
+        <button id="settingsClose" type="button">✕</button>
+      </div>
+
+      <div class="settings-card">
+        <div class="settings-card-title">Profil ve Asistan Üslubu</div>
+        <label class="field-label" for="prefName">Adınız</label>
+        <input id="prefName" type="text" style="width:100%;margin-bottom:10px" placeholder="Adınız..." />
+        <label class="field-label" for="prefTone">Asistan Konuşma Tarzı</label>
+        <select id="prefTone" style="width:100%">
+          <option value="Samimi ve Yardımcı">😊 Samimi ve Yardımcı</option>
+          <option value="Kısa ve Net">⚡ Kısa ve Net</option>
+          <option value="Teknik ve Detaylı">🧠 Teknik ve Detaylı</option>
+        </select>
+      </div>
+
+      <div class="settings-card">
+        <div class="settings-card-title">🎨 Tema ve Vurgu Rengi</div>
+        <div id="swatchRow" class="swatches">
+          <button class="swatch active" data-color="#3b82f6" style="background:#3b82f6" type="button"></button>
+          <button class="swatch" data-color="#a855f7" style="background:#a855f7" type="button"></button>
+          <button class="swatch" data-color="#22c55e" style="background:#22c55e" type="button"></button>
+          <button class="swatch" data-color="#ef4444" style="background:#ef4444" type="button"></button>
+          <button class="swatch" data-color="#eab308" style="background:#eab308" type="button"></button>
+          <button class="swatch" data-color="#06b6d4" style="background:#06b6d4" type="button"></button>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="prefFontSize">Yazı Boyutu</label>
+            <select id="prefFontSize" style="width:100%">
+              <option value="14px">Küçük (14px)</option>
+              <option value="15px" selected>Normal (15px)</option>
+              <option value="17px">Büyük (17px)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="prefBubble">Mesaj Balonu Stili</label>
+            <select id="prefBubble" style="width:100%">
+              <option value="classic">Yuvarlak (Klasik)</option>
+              <option value="sharp">Keskin</option>
+              <option value="pill">Tam Yuvarlak</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <div class="settings-card-title">🖼 Arka Plan Özelleştirme</div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+          <span style="font-size:13px">Arka Plan Rengi</span>
+          <input id="prefBgColor" type="color" value="#090a0d" style="width:64px;height:36px;padding:2px" />
+          <button id="prefBgReset" type="button">Varsayılana Dön</button>
+        </div>
+        <label class="field-label" for="prefBlur">Arka Plan Bulanıklığı (<span id="blurVal">4px</span>)</label>
+        <input id="prefBlur" type="range" min="0" max="20" value="4" style="width:100%;margin-bottom:10px" />
+        <label class="field-label">Arka Plan Fotoğrafı Yükle</label>
+        <input id="prefBgFile" type="file" accept="image/*" style="display:none" />
+        <button id="prefBgPickBtn" style="width:100%" type="button">📁 Cihazdan Fotoğraf Seç</button>
+      </div>
+
+      <button id="settingsSaveBtn" class="primary" style="width:100%;padding:12px" type="button">Ayarları Kaydet</button>
+    </div>
+  </div>
+
+  <!-- Admin Modalı -->
   <div id="doraAdminModal" class="modal">
     <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div class="modal-head">
         <strong>DoraAI Admin Paneli</strong>
-        <button id="doraAdminClose" type="button">Kapat</button>
+        <button id="doraAdminClose" type="button">✕</button>
       </div>
       <div id="doraAdminAuth" style="display:flex;gap:8px;margin-bottom:12px">
         <input id="doraAdminPass" type="password" placeholder="ADMIN_PASSWORD gir..." style="flex:1;min-width:0" />
@@ -138,40 +461,18 @@
           <button id="doraMaintToggle" type="button">Bakım Modunu Değiştir</button>
           <button id="doraRefreshUsers" type="button">Yenile</button>
         </div>
-        <div id="doraMaintStatus" style="font-size:12px;color:#9ca3af;margin-bottom:10px"></div>
+        <div id="doraMaintStatus" style="font-size:12px;color:var(--muted);margin-bottom:10px"></div>
         <div id="doraUsersList"></div>
       </div>
     </div>
   </div>
 
   <script>
-    // Direkt indirme URL'leri (GitHub repo sayfası değil, doğrudan dosya linki)
+    // Direkt indirme URL'leri (GitHub repo sayfası değil, doğrudan .exe / .apk dosya linki)
     const DOWNLOAD_URLS = {
-      exe: '', // örn: 'https://github.com/bedo3567-hub/doraai/releases/download/v1.0/DoraAI-Setup.exe'
-      apk: '', // örn: 'https://github.com/bedo3567-hub/doraai/releases/download/v1.0/DoraAI.apk'
+      exe: '',
+      apk: '',
     };
-
-    function triggerDirectDownload(url, fileName, statusEl) {
-      if (!url) {
-        alert(`${fileName} linki henüz eklenmedi. Release dosyasının direkt indirme URL'sini DOWNLOAD_URLS içine yaz.`);
-        return;
-      }
-      const prev = statusEl ? statusEl.textContent : '';
-      if (statusEl) statusEl.textContent = 'Başlatılıyor...';
-
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      a.rel = 'noopener';
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-
-      setTimeout(() => {
-        if (statusEl) statusEl.textContent = prev || 'İndir';
-      }, 1800);
-    }
 
     const DEV_KEY = 'dora_device_id';
     let deviceId = localStorage.getItem(DEV_KEY);
@@ -180,11 +481,33 @@
       localStorage.setItem(DEV_KEY, deviceId);
     }
 
-    let userName = localStorage.getItem('dora_user_name') || 'Dostum';
+    const PREF_KEY = 'dora_prefs_v1';
+    const prefs = Object.assign({
+      name: localStorage.getItem('dora_user_name') || 'Dostum',
+      tone: 'Samimi ve Yardımcı',
+      accent: '#3b82f6',
+      fontSize: '15px',
+      bubble: 'classic',
+      bgColor: '#090a0d',
+      blur: 4,
+      bgImage: '',
+    }, JSON.parse(localStorage.getItem(PREF_KEY) || '{}'));
+
+    function applyPrefs() {
+      document.documentElement.style.setProperty('--accent', prefs.accent);
+      document.documentElement.style.setProperty('--font-size', prefs.fontSize);
+      document.documentElement.style.setProperty('--backdrop-blur', prefs.blur + 'px');
+      const bgLayer = document.getElementById('bgLayer');
+      bgLayer.style.backgroundColor = prefs.bgColor;
+      bgLayer.style.backgroundImage = prefs.bgImage ? `url(${prefs.bgImage})` : 'none';
+      localStorage.setItem('dora_user_name', prefs.name);
+      localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
+    }
+
     const STORE_KEY = 'dora_chats_v1';
     let state = JSON.parse(localStorage.getItem(STORE_KEY) || 'null') || {
       activeId: 'c1',
-      chats: [{ id: 'c1', title: 'Yeni Sohbet', messages: [{ role: 'assistant', text: `Merhaba ${userName}! Ben DoraAI, sana nasıl yardımcı olabilirim?` }] }]
+      chats: [{ id: 'c1', title: 'Yeni Sohbet', messages: [] }]
     };
 
     let voiceEnabled = false;
@@ -192,9 +515,12 @@
     let isSending = false;
     let isBanned = false;
     let isMaintenance = false;
+    let liveActive = false;
+    let liveRecognition = null;
 
     const messagesEl = document.getElementById('messages');
     const convListEl = document.getElementById('convList');
+    const drawerEl = document.getElementById('drawer');
     const lockScreenEl = document.getElementById('lockScreen');
     const lockTitleEl = document.getElementById('lockTitle');
     const lockDescEl = document.getElementById('lockDesc');
@@ -202,6 +528,7 @@
     const sendBtn = document.getElementById('sendBtn');
     const msgInput = document.getElementById('msgInput');
     const attachBtn = document.getElementById('attachBtn');
+    const micBtn = document.getElementById('micBtn');
 
     function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
     function activeChat() { return state.chats.find(c => c.id === state.activeId) || state.chats[0]; }
@@ -215,30 +542,33 @@
       msgInput.disabled = shouldLock || isSending;
       sendBtn.disabled = shouldLock || isSending;
       attachBtn.disabled = shouldLock || isSending;
+      micBtn.disabled = shouldLock || isSending;
 
       if (blockedByBan) {
         lockScreenEl.style.display = 'flex';
         lockTitleEl.textContent = 'Erişim Engellendi';
         lockDescEl.textContent = window.__doraBanReason || 'Bu cihaz DoraAI üzerinden engellendi.';
         lockBadgeEl.textContent = 'DoraAI • Banlı Cihaz';
-        msgInput.placeholder = 'Bu cihaz engellendi, mesaj yazamazsın.';
       } else if (blockedByMaint) {
         lockScreenEl.style.display = 'flex';
         lockTitleEl.textContent = 'Bakımda';
         lockDescEl.textContent = window.__doraMaintMsg || 'Birazdan sizlerle...';
         lockBadgeEl.textContent = 'DoraAI • Bakım Modu';
-        msgInput.placeholder = 'DoraAI bakımda, birazdan tekrar dene...';
       } else {
         lockScreenEl.style.display = 'none';
-        msgInput.placeholder = attachments.length ? `${attachments.length} dosya eklendi...` : "DoraAI'a bir şey yaz...";
+        msgInput.placeholder = attachments.length
+          ? `${attachments.length} dosya eklendi...`
+          : 'Bir mesaj yazın, konuşun veya dosya ekleyin...';
       }
     }
 
-    function speak(text) {
-      if (!voiceEnabled || !('speechSynthesis' in window)) return;
+    function speak(text, onEnd) {
+      if (!('speechSynthesis' in window)) { onEnd && onEnd(); return; }
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'tr-TR';
+      u.onend = () => onEnd && onEnd();
+      u.onerror = () => onEnd && onEnd();
       window.speechSynthesis.speak(u);
     }
 
@@ -256,22 +586,36 @@
 
     function render() {
       const current = activeChat();
-      convListEl.innerHTML = state.chats.map(c => `
-        <button class="conv ${c.id === current.id ? 'active' : ''}" data-id="${c.id}" type="button">${escapeHtml(c.title)}</button>
-      `).join('');
-      convListEl.querySelectorAll('.conv').forEach(b => {
-        b.onclick = () => { state.activeId = b.dataset.id; saveState(); render(); };
-      });
+      if (!state.chats.length) {
+        convListEl.innerHTML = '<div class="drawer-empty">Henüz sohbet geçmişi yok.</div>';
+      } else {
+        convListEl.innerHTML = state.chats.map(c => `
+          <button class="conv ${c.id === current.id ? 'active' : ''}" data-id="${c.id}" type="button">${escapeHtml(c.title)}</button>
+        `).join('');
+        convListEl.querySelectorAll('.conv').forEach(b => {
+          b.onclick = () => { state.activeId = b.dataset.id; saveState(); render(); };
+        });
+      }
 
-      messagesEl.innerHTML = current.messages.map(m => {
-        const imgSrc = safeImageSrc(m.imageUrl);
-        return `
-          <div class="msg ${m.role === 'user' ? 'user' : 'assistant'}">
-            ${escapeHtml((m.text || '').trim())}
-            ${imgSrc ? `<img src="${imgSrc}" alt="DoraAI Görsel" loading="lazy" />` : ''}
+      if (!current.messages.length) {
+        messagesEl.innerHTML = `
+          <div class="hero-empty">
+            <h1 class="hero-title">Merhaba, ${escapeHtml(prefs.name)}</h1>
+            <p class="hero-sub">Bugün size nasıl yardımcı olabilirim?</p>
           </div>
         `;
-      }).join('');
+      } else {
+        const bubbleClass = prefs.bubble === 'sharp' ? 'bubble-sharp' : prefs.bubble === 'pill' ? 'bubble-pill' : '';
+        messagesEl.innerHTML = current.messages.map(m => {
+          const imgSrc = safeImageSrc(m.imageUrl);
+          return `
+            <div class="msg ${m.role === 'user' ? 'user' : 'assistant'} ${bubbleClass}">
+              ${escapeHtml((m.text || '').trim())}
+              ${imgSrc ? `<img src="${imgSrc}" alt="DoraAI Görsel" loading="lazy" />` : ''}
+            </div>
+          `;
+        }).join('');
+      }
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
@@ -280,11 +624,10 @@
         const r = await fetch('/api/admin', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'ping', deviceId, userName, incMessage }),
+          body: JSON.stringify({ action: 'ping', deviceId, userName: prefs.name, incMessage }),
         });
         if (!r.ok) return;
         const data = await r.json();
-
         isBanned = Boolean(data?.banned);
         isMaintenance = Boolean(data?.maintenance);
         window.__doraBanReason = data?.banReason || 'Bu cihaz DoraAI üzerinden engellendi.';
@@ -293,45 +636,247 @@
       } catch {}
     }
 
+    async function sendToAI(text, pendingAttachments = [], fromLive = false) {
+      const isAdminLogged = Boolean(sessionStorage.getItem('dora_admin_token'));
+      if (isSending || isBanned || (isMaintenance && !isAdminLogged)) return null;
+
+      isSending = true;
+      applyLockState();
+
+      const chat = activeChat();
+      if (chat.title === 'Yeni Sohbet' && text) chat.title = text.slice(0, 28);
+      chat.messages.push({ role: 'user', text: text || `[${pendingAttachments.length} dosya]` });
+      const typingMsg = { role: 'assistant', text: 'DoraAI yazıyor...' };
+      chat.messages.push(typingMsg);
+
+      const historyPayload = chat.messages.slice(-8, -1);
+      saveState();
+      render();
+      pingAdmin(true);
+
+      const adminToken = sessionStorage.getItem('dora_admin_token') || '';
+      const headers = { 'Content-Type': 'application/json' };
+      if (adminToken) headers['x-admin-token'] = adminToken;
+
+      try {
+        const r = await fetch('/api/chat', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            message: text,
+            userName: prefs.name,
+            tone: prefs.tone,
+            deviceId,
+            history: historyPayload,
+            attachments: pendingAttachments,
+          }),
+        });
+        const rawText = await r.text();
+        let data = {};
+        try { data = JSON.parse(rawText); } catch {}
+        const reply = r.ok ? (data.reply || data.error || rawText || 'Yanıt alınamadı.') : (data.error || data.reply || `HTTP ${r.status}`);
+        typingMsg.text = reply;
+        if (data.imageUrl) typingMsg.imageUrl = data.imageUrl;
+        saveState();
+        render();
+        if (voiceEnabled && !fromLive) speak(reply);
+        return reply;
+      } catch (err) {
+        const errMsg = 'Bağlantı hatası: ' + (err?.message || 'fetch failed');
+        typingMsg.text = errMsg;
+        saveState();
+        render();
+        return errMsg;
+      } finally {
+        isSending = false;
+        applyLockState();
+      }
+    }
+
+    // Çekmece
+    document.getElementById('drawerToggleBtn').onclick = () => drawerEl.classList.toggle('closed');
+    document.getElementById('drawerCloseBtn').onclick = () => drawerEl.classList.add('closed');
+
     document.getElementById('newChatBtn').onclick = () => {
       const id = 'c_' + Date.now();
-      state.chats.unshift({ id, title: 'Yeni Sohbet', messages: [{ role: 'assistant', text: `Merhaba ${userName}! Yeni sohbet hazır.` }] });
-      state.activeId = id; saveState(); render();
+      state.chats.unshift({ id, title: 'Yeni Sohbet', messages: [] });
+      state.activeId = id;
+      saveState();
+      render();
     };
 
     document.getElementById('clearBtn').onclick = () => {
       localStorage.removeItem(STORE_KEY);
-      state = { activeId: 'c1', chats: [{ id: 'c1', title: 'Yeni Sohbet', messages: [{ role: 'assistant', text: `Merhaba ${userName}! Geçmiş temizlendi.` }] }] };
-      saveState(); render();
-    };
-
-    document.getElementById('renameBtn').onclick = () => {
-      const next = prompt('Yeni adın:', userName);
-      if (next && next.trim()) { userName = next.trim(); localStorage.setItem('dora_user_name', userName); pingAdmin(false); }
+      state = { activeId: 'c1', chats: [{ id: 'c1', title: 'Yeni Sohbet', messages: [] }] };
+      saveState();
+      render();
     };
 
     document.getElementById('voiceToggleBtn').onclick = (e) => {
       voiceEnabled = !voiceEnabled;
-      e.target.textContent = voiceEnabled ? 'Ses: Açık' : 'Ses: Kapalı';
+      e.target.textContent = voiceEnabled ? '🔊 Sesli Yanıt: Açık' : '🔇 Sesli Yanıt: Kapalı';
     };
 
-    document.getElementById('liveBtn').onclick = () => {
-      const isAdminLogged = Boolean(sessionStorage.getItem('dora_admin_token'));
-      if (isBanned || (isMaintenance && !isAdminLogged)) return;
+    // Tek seferlik mikrofon
+    micBtn.onclick = () => {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) return alert('Tarayıcı sesli girişi desteklemiyor.');
       const rec = new SR();
       rec.lang = 'tr-TR';
-      rec.onresult = (ev) => { msgInput.value = ev.results[0][0].transcript; document.getElementById('chatForm').requestSubmit(); };
+      rec.onresult = (ev) => {
+        msgInput.value = ev.results[0][0].transcript;
+        document.getElementById('chatForm').requestSubmit();
+      };
       rec.start();
     };
 
+    // Canlı Konuşma Modu
+    const liveOverlay = document.getElementById('liveOverlay');
+    const liveOrb = document.getElementById('liveOrb');
+    const liveHeading = document.getElementById('liveHeading');
+    const liveCaption = document.getElementById('liveCaption');
+
+    function startLiveListening() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR || !liveActive) return;
+      liveOrb.className = 'live-orb listening';
+      liveHeading.textContent = 'Seni dinliyorum...';
+      const rec = new SR();
+      rec.lang = 'tr-TR';
+      rec.interimResults = false;
+      rec.onresult = async (ev) => {
+        const spoken = ev.results[0][0].transcript;
+        liveCaption.textContent = spoken;
+        liveOrb.className = 'live-orb speaking';
+        liveHeading.textContent = 'DoraAI düşünüyor...';
+        const reply = await sendToAI(spoken, [], true);
+        if (!liveActive) return;
+        liveHeading.textContent = 'DoraAI konuşuyor...';
+        liveCaption.textContent = reply || '';
+        speak(reply || '', () => {
+          if (liveActive) startLiveListening();
+        });
+      };
+      rec.onerror = () => {
+        if (liveActive) setTimeout(startLiveListening, 900);
+      };
+      liveRecognition = rec;
+      rec.start();
+    }
+
+    document.getElementById('liveBtn').onclick = () => {
+      const isAdminLogged = Boolean(sessionStorage.getItem('dora_admin_token'));
+      if (isBanned || (isMaintenance && !isAdminLogged)) return;
+      liveActive = true;
+      liveOverlay.style.display = 'flex';
+      liveCaption.textContent = `Merhaba ${prefs.name}, nasılsın?`;
+      speak(`Merhaba ${prefs.name}, seni dinliyorum.`, startLiveListening);
+    };
+
+    document.getElementById('liveInterruptBtn').onclick = () => {
+      window.speechSynthesis?.cancel();
+      startLiveListening();
+    };
+
+    document.getElementById('liveExitBtn').onclick = () => {
+      liveActive = false;
+      window.speechSynthesis?.cancel();
+      try { liveRecognition?.abort(); } catch {}
+      liveOverlay.style.display = 'none';
+    };
+
+    // İndir Modalı
     const dlModal = document.getElementById('doraDownloadModal');
     document.getElementById('downloadBtn').onclick = () => { dlModal.style.display = 'flex'; };
     document.getElementById('doraDownloadClose').onclick = () => { dlModal.style.display = 'none'; };
-    document.getElementById('dlExeBtn').onclick = () => triggerDirectDownload(DOWNLOAD_URLS.exe, 'DoraAI-Setup.exe', document.getElementById('dlExeStatus'));
-    document.getElementById('dlApkBtn').onclick = () => triggerDirectDownload(DOWNLOAD_URLS.apk, 'DoraAI.apk', document.getElementById('dlApkStatus'));
 
+    function triggerDirectDownload(url, fileName, statusEl) {
+      if (!url) {
+        alert(`${fileName} için doğrudan indirme linki henüz eklenmedi. Release dosyasının direkt URL'sini DOWNLOAD_URLS içine yapıştır.`);
+        return;
+      }
+      const prev = statusEl.textContent;
+      statusEl.textContent = 'İndirme başlatılıyor...';
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => { statusEl.textContent = prev; }, 2000);
+    }
+
+    document.getElementById('dlApkBtn').onclick = () =>
+      triggerDirectDownload(DOWNLOAD_URLS.apk, 'DoraAI.apk', document.getElementById('dlApkStatus'));
+    document.getElementById('dlExeBtn').onclick = () =>
+      triggerDirectDownload(DOWNLOAD_URLS.exe, 'DoraAI-Setup.exe', document.getElementById('dlExeStatus'));
+
+    // Görünüm ve Ayarlar Modalı
+    const settingsModal = document.getElementById('settingsModal');
+    const prefName = document.getElementById('prefName');
+    const prefTone = document.getElementById('prefTone');
+    const prefFontSize = document.getElementById('prefFontSize');
+    const prefBubble = document.getElementById('prefBubble');
+    const prefBgColor = document.getElementById('prefBgColor');
+    const prefBlur = document.getElementById('prefBlur');
+    const blurVal = document.getElementById('blurVal');
+    const prefBgFile = document.getElementById('prefBgFile');
+    let tempAccent = prefs.accent;
+    let tempBgImage = prefs.bgImage;
+
+    document.getElementById('settingsBtn').onclick = () => {
+      prefName.value = prefs.name;
+      prefTone.value = prefs.tone;
+      prefFontSize.value = prefs.fontSize;
+      prefBubble.value = prefs.bubble;
+      prefBgColor.value = prefs.bgColor;
+      prefBlur.value = prefs.blur;
+      blurVal.textContent = prefs.blur + 'px';
+      tempAccent = prefs.accent;
+      tempBgImage = prefs.bgImage;
+      document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('active', s.dataset.color === tempAccent));
+      settingsModal.style.display = 'flex';
+    };
+    document.getElementById('settingsClose').onclick = () => { settingsModal.style.display = 'none'; };
+
+    document.querySelectorAll('.swatch').forEach(s => {
+      s.onclick = () => {
+        tempAccent = s.dataset.color;
+        document.querySelectorAll('.swatch').forEach(x => x.classList.toggle('active', x === s));
+      };
+    });
+    prefBlur.oninput = () => { blurVal.textContent = prefBlur.value + 'px'; };
+    document.getElementById('prefBgReset').onclick = () => {
+      prefBgColor.value = '#090a0d';
+      prefBlur.value = 4;
+      blurVal.textContent = '4px';
+      tempBgImage = '';
+    };
+    document.getElementById('prefBgPickBtn').onclick = () => prefBgFile.click();
+    prefBgFile.onchange = (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { tempBgImage = String(r.result || ''); };
+      r.readAsDataURL(f);
+    };
+    document.getElementById('settingsSaveBtn').onclick = () => {
+      prefs.name = (prefName.value || 'Dostum').trim();
+      prefs.tone = prefTone.value;
+      prefs.fontSize = prefFontSize.value;
+      prefs.bubble = prefBubble.value;
+      prefs.bgColor = prefBgColor.value;
+      prefs.blur = Number(prefBlur.value || 0);
+      prefs.bgImage = tempBgImage;
+      applyPrefs();
+      render();
+      pingAdmin(false);
+      settingsModal.style.display = 'none';
+    };
+
+    // Dosya Ekleme
     attachBtn.onclick = () => {
       const isAdminLogged = Boolean(sessionStorage.getItem('dora_admin_token'));
       if (!isBanned && !(isMaintenance && !isAdminLogged)) document.getElementById('fileInput').click();
@@ -353,64 +898,29 @@
     document.getElementById('chatForm').onsubmit = async (e) => {
       e.preventDefault();
       await pingAdmin(false);
-      const isAdminLogged = Boolean(sessionStorage.getItem('dora_admin_token'));
-      if (isSending || isBanned || (isMaintenance && !isAdminLogged)) return;
-
       const text = msgInput.value.trim();
       if (!text && attachments.length === 0) return;
-
-      isSending = true;
+      const pending = [...attachments];
+      attachments = [];
+      msgInput.value = '';
       applyLockState();
-
-      const chat = activeChat();
-      if (chat.title === 'Yeni Sohbet' && text) chat.title = text.slice(0, 28);
-      chat.messages.push({ role: 'user', text: text || `[${attachments.length} dosya]` });
-      const typingMsg = { role: 'assistant', text: 'DoraAI yazıyor...' };
-      chat.messages.push(typingMsg);
-
-      const pendingAttachments = [...attachments];
-      const historyPayload = chat.messages.slice(-8, -1);
-      attachments = []; msgInput.value = '';
-      saveState(); render(); pingAdmin(true);
-
-      const adminToken = sessionStorage.getItem('dora_admin_token') || '';
-      const headers = { 'Content-Type': 'application/json' };
-      if (adminToken) headers['x-admin-token'] = adminToken;
-
-      try {
-        const r = await fetch('/api/chat', {
-          method: 'POST', headers,
-          body: JSON.stringify({ message: text, userName, deviceId, history: historyPayload, attachments: pendingAttachments }),
-        });
-        const rawText = await r.text();
-        let data = {};
-        try { data = JSON.parse(rawText); } catch {}
-        const reply = r.ok ? (data.reply || data.error || rawText || 'Yanıt alınamadı.') : (data.error || data.reply || `HTTP ${r.status}`);
-        typingMsg.text = reply;
-        if (data.imageUrl) typingMsg.imageUrl = data.imageUrl;
-        saveState(); render(); speak(reply);
-      } catch (err) {
-        typingMsg.text = 'Bağlantı hatası: ' + (err?.message || 'fetch failed');
-        saveState(); render();
-      } finally {
-        isSending = false;
-        applyLockState();
-      }
+      await sendToAI(text, pending, false);
     };
 
-    const modal = document.getElementById('doraAdminModal');
-    const panel = document.getElementById('doraAdminPanel');
+    // Admin Paneli
+    const adminModal = document.getElementById('doraAdminModal');
+    const adminPanel = document.getElementById('doraAdminPanel');
     const usersList = document.getElementById('doraUsersList');
     const maintMsg = document.getElementById('doraMaintMsg');
     const maintStatus = document.getElementById('doraMaintStatus');
     let currentMaint = false;
 
     document.getElementById('doraAdminBtn').onclick = () => {
-      modal.style.display = 'flex';
+      adminModal.style.display = 'flex';
       const savedToken = sessionStorage.getItem('dora_admin_token');
       if (savedToken) loadPanel(savedToken);
     };
-    document.getElementById('doraAdminClose').onclick = () => { modal.style.display = 'none'; };
+    document.getElementById('doraAdminClose').onclick = () => { adminModal.style.display = 'none'; };
 
     document.getElementById('doraAdminLogin').onclick = async () => {
       const token = document.getElementById('doraAdminPass').value.trim();
@@ -423,7 +933,7 @@
       const r = await fetch('/api/admin', { headers: { 'x-admin-token': token } });
       if (!r.ok) return alert('Şifre yanlış veya yetkisiz.');
       const data = await r.json();
-      panel.style.display = 'block';
+      adminPanel.style.display = 'block';
       currentMaint = Boolean(data.maintenance);
       maintMsg.value = data.maintenanceMsg || '';
       maintStatus.textContent = 'Bakım Modu: ' + (currentMaint ? 'AÇIK' : 'KAPALI');
@@ -431,7 +941,7 @@
         <div class="dora-row">
           <div>
             <strong>${escapeHtml(u.name || 'Anonim')}</strong> · mesaj: ${Number(u.messages || 0)}
-            <div style="font-size:11px;color:#9ca3af">${escapeHtml(u.deviceId)} · ${escapeHtml(u.lastSeen || '')}</div>
+            <div style="font-size:11px;color:var(--muted)">${escapeHtml(u.deviceId)} · ${escapeHtml(u.lastSeen || '')}</div>
             ${u.banned ? `<div style="color:#f87171;font-size:11px">BANLI: ${escapeHtml(u.banReason || '')}</div>` : ''}
           </div>
           <div>${u.banned ? `<button onclick="window.__doraUnban('${escapeHtml(u.deviceId)}')">Ban Kaldır</button>` : `<button onclick="window.__doraBan('${escapeHtml(u.deviceId)}')">Banla</button>`}</div>
@@ -442,7 +952,8 @@
     document.getElementById('doraMaintToggle').onclick = async () => {
       const token = sessionStorage.getItem('dora_admin_token') || '';
       await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-token': token }, body: JSON.stringify({ action: 'maintenance', maintenance: !currentMaint, maintenanceMsg: maintMsg.value }) });
-      await loadPanel(token); await pingAdmin(false);
+      await loadPanel(token);
+      await pingAdmin(false);
     };
 
     window.__doraBan = async (targetId) => {
@@ -460,23 +971,22 @@
       await pingAdmin(false);
     };
 
-    document.getElementById('doraRefreshUsers').onclick = () => { loadPanel(sessionStorage.getItem('dora_admin_token') || ''); };
+    document.getElementById('doraRefreshUsers').onclick = () => loadPanel(sessionStorage.getItem('dora_admin_token') || '');
 
     let deferredPrompt = null;
     const pwaInstallBtn = document.getElementById('pwaInstallBtn');
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
-    if (pwaInstallBtn) {
-      pwaInstallBtn.onclick = async () => {
-        if (deferredPrompt) {
-          deferredPrompt.prompt();
-          await deferredPrompt.userChoice;
-          deferredPrompt = null;
-          return;
-        }
-        alert('Tarayıcı menüsünden "Uygulamayı Yükle" veya "Ana Ekrana Ekle" seçeneğini kullanabilirsin.');
-      };
-    }
+    pwaInstallBtn.onclick = async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        return;
+      }
+      alert('Tarayıcı menüsünden "Uygulamayı Yükle" veya "Ana Ekrana Ekle" seçeneğini kullanabilirsin.');
+    };
 
+    applyPrefs();
     pingAdmin(false);
     setInterval(() => pingAdmin(false), 5000);
     render();
