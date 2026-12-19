@@ -91,4 +91,22 @@ export default async function handler(req, res) {
 
       if (!response.ok) {
         lastError = `API Hatası (${response.status}) [${model}]: ${data?.error?.message || 'Bilinmeyen hata'}`;
-        if (response.
+        if (response.status === 401 || response.status === 403) break;
+        continue;
+      }
+
+      const reply = data?.choices?.[0]?.message?.content?.trim() || '';
+      if (reply) {
+        return res.status(200).json({ reply, model });
+      }
+    } catch (err) {
+      clearTimeout(timer);
+      lastError =
+        err?.name === 'AbortError'
+          ? `Zaman aşımı [${model}]`
+          : `Bağlantı Hatası [${model}]: ${err?.message || 'fetch failed'}`;
+    }
+  }
+
+  return res.status(200).json({ reply: lastError });
+}
