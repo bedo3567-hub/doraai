@@ -44,22 +44,34 @@ export default async function handler(req, res) {
     return res.status(400).json({ reply: 'Boş mesaj gönderilemez.' });
   }
 
-  const lowerMsg = message.toLowerCase();
-  const wantsPhoto =
-    /^\/(foto|photo|resim|img)\b/i.test(lowerMsg) ||
-    /(fotoğraf|fotograf|foto|resim|görsel|gorsel|çizim|cizim)/i.test(lowerMsg) &&
-      /(at|gönder|gonder|ver|çiz|ciz|oluştur|olustur|yap|üret|uret|bul)/i.test(lowerMsg);
+  // Türkçe karakterleri normalize et (ğ->g, ı->i, ş->s, ç->c, ö->o, ü->u)
+  const norm = message
+    .toLowerCase()
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ş/g, 's')
+    .replace(/ı/g, 'i')
+    .replace(/i̇/g, 'i')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c');
 
-  if (wantsPhoto) {
-    let promptEn = message
-      .replace(/^\/(foto|photo|resim|img)\s+/i, '')
-      .replace(/\b(bana|bir|şu|su|bu|lütfen|acilen|tane)\b/gi, ' ')
-      .replace(/\b(fotoğraf|fotograf|fotoğrafı|fotografi|fotosu|foto|resim|resmi|görsel|gorsel|çizim|cizim)\b/gi, ' ')
-      .replace(/\b(at|gönder|gonder|ver|çiz|ciz|oluştur|olustur|yap|üret|uret|bul)\b/gi, ' ')
+  const isPhotoCmd =
+    /^\/(foto|photo|resim|img|ciz)\b/.test(norm) ||
+    /(foto|fotograf|resim|gorsel|cizim|duvar kagidi|logo)/.test(norm) &&
+      /(at|gonder|ver|ciz|olustur|yap|uret|bul|cek)/.test(norm);
+
+  if (isPhotoCmd) {
+    let promptEn = norm
+      .replace(/^\/(foto|photo|resim|img|ciz)\s+/, ' ')
+      .replace(/\b(bana|bir|su|bu|lutfen|acilen|tane|gece|gunduz)\b/g, ' ')
+      .replace(/\b(fotograf|fotografi|fotosu|foto|resim|resmi|gorsel|cizim)\b/g, ' ')
+      .replace(/\b(at|gonder|ver|ciz|olustur|yap|uret|bul|cek)\b/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
 
-    if (!promptEn) promptEn = 'aesthetic modern photo';
+    const hasNight = norm.includes('gece');
+    const baseSubject = promptEn || 'istanbul bosphorus';
+    const finalPrompt = hasNight ? `${baseSubject}, night photography, realistic` : `${baseSubject}, realistic photo`;
 
     try {
       const pRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -73,19 +85,21 @@ export default async function handler(req, res) {
           messages: [
             {
               role: 'system',
-              content:
-                'Translate the Turkish image request into a short, realistic English prompt. Return ONLY the prompt.',
+              content: 'Translate this Turkish image request to a short English photo prompt. Output ONLY the prompt.',
             },
-            { role: 'user', content: promptEn },
+            { role: 'user', content: finalPrompt },
           ],
-          max_tokens: 80,
-          temperature: 0.5,
+          max_tokens: 60,
+          temperature: 0.4,
         }),
       });
       const pData = await pRes.json();
       const translated = pData?.choices?.[0]?.message?.content?.trim();
       if (translated) promptEn = translated;
-    } catch {}
+      else promptEn = finalPrompt;
+    } catch {
+      promptEn = finalPrompt;
+    }
 
     const seed = Math.floor(Math.random() * 1000000);
     const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(
@@ -93,7 +107,7 @@ export default async function handler(req, res) {
     )}?width=1024&height=1024&nologo=true&seed=${seed}`;
 
     return res.status(200).json({
-      reply: `Al bakalım ${userName}, istediğin fotoğraf 📸`,
+      reply: `Al bakalım ${userName}, görsel hazır 📸`,
       imageUrl,
     });
   }
