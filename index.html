@@ -40,6 +40,7 @@
     .modal{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.78);padding:16px}
     .modal-box{width:100%;max-width:680px;max-height:85vh;overflow:auto;background:#111115;border:1px solid var(--line);border-radius:14px;padding:18px}
     .dora-row{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+    .dl-btn{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
     @media (max-width:768px){
       .layout{grid-template-columns:1fr}
       aside{display:none}
@@ -101,19 +102,23 @@
   </div>
 
   <div id="doraDownloadModal" class="modal">
-    <div class="modal-box" style="max-width:400px;text-align:left">
+    <div class="modal-box" style="max-width:420px;text-align:left">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-        <strong>DoraAI Uygulamasını Kur</strong>
+        <strong>DoraAI İndir</strong>
         <button id="doraDownloadClose" type="button">Kapat</button>
       </div>
-      <p style="font-size:14px;color:#9ca3af;margin:0 0 12px">
-        Hazır APK/EXE yayınlanana kadar tarayıcıdan doğrudan uygulama gibi kurabilirsin:
+      <p style="font-size:13px;color:#9ca3af;margin:0 0 12px">
+        Sayfadan ayrılmadan doğrudan kurulum dosyasını indir:
       </p>
-      <ul style="font-size:14px;line-height:1.6;padding-left:18px;margin:0 0 14px">
-        <li><strong>Windows / PC:</strong> Chrome veya Edge menüsünden <em>Uygulamayı Yükle</em>.</li>
-        <li><strong>Android / iPad:</strong> Tarayıcı menüsünden <em>Ana Ekrana Ekle</em>.</li>
-      </ul>
-      <button id="pwaInstallBtn" class="primary" style="width:100%" type="button">Tarayıcıdan Yükle</button>
+      <button id="dlExeBtn" class="primary dl-btn" type="button">
+        <span>Windows Kurulum (.EXE)</span>
+        <span id="dlExeStatus" style="font-size:12px;opacity:.9">İndir</span>
+      </button>
+      <button id="dlApkBtn" class="dl-btn" type="button">
+        <span>Android Kurulum (.APK)</span>
+        <span id="dlApkStatus" style="font-size:12px;color:#9ca3af">İndir</span>
+      </button>
+      <button id="pwaInstallBtn" style="width:100%" type="button">Tarayıcıdan Yükle (PWA)</button>
     </div>
   </div>
 
@@ -140,6 +145,34 @@
   </div>
 
   <script>
+    // Direkt indirme URL'leri (GitHub repo sayfası değil, doğrudan dosya linki)
+    const DOWNLOAD_URLS = {
+      exe: '', // örn: 'https://github.com/bedo3567-hub/doraai/releases/download/v1.0/DoraAI-Setup.exe'
+      apk: '', // örn: 'https://github.com/bedo3567-hub/doraai/releases/download/v1.0/DoraAI.apk'
+    };
+
+    function triggerDirectDownload(url, fileName, statusEl) {
+      if (!url) {
+        alert(`${fileName} linki henüz eklenmedi. Release dosyasının direkt indirme URL'sini DOWNLOAD_URLS içine yaz.`);
+        return;
+      }
+      const prev = statusEl ? statusEl.textContent : '';
+      if (statusEl) statusEl.textContent = 'Başlatılıyor...';
+
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+
+      setTimeout(() => {
+        if (statusEl) statusEl.textContent = prev || 'İndir';
+      }, 1800);
+    }
+
     const DEV_KEY = 'dora_device_id';
     let deviceId = localStorage.getItem(DEV_KEY);
     if (!deviceId) {
@@ -296,6 +329,8 @@
     const dlModal = document.getElementById('doraDownloadModal');
     document.getElementById('downloadBtn').onclick = () => { dlModal.style.display = 'flex'; };
     document.getElementById('doraDownloadClose').onclick = () => { dlModal.style.display = 'none'; };
+    document.getElementById('dlExeBtn').onclick = () => triggerDirectDownload(DOWNLOAD_URLS.exe, 'DoraAI-Setup.exe', document.getElementById('dlExeStatus'));
+    document.getElementById('dlApkBtn').onclick = () => triggerDirectDownload(DOWNLOAD_URLS.apk, 'DoraAI.apk', document.getElementById('dlApkStatus'));
 
     attachBtn.onclick = () => {
       const isAdminLogged = Boolean(sessionStorage.getItem('dora_admin_token'));
