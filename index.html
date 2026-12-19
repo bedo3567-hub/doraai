@@ -10,13 +10,13 @@
     :root{--bg:#0b0c10;--panel:#13151d;--panel2:#1b1e29;--line:#262b3b;--text:#f3f4f6;--muted:#9ca3af;--accent:#6366f1;--danger:#ef4444}
     *{box-sizing:border-box}
     html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;height:100dvh;max-width:100%;overflow-x:hidden;display:flex;flex-direction:column}
-    header{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel);gap:10px;flex-wrap:wrap;max-width:100%}
+    header{position:relative;z-index:200;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel);gap:10px;flex-wrap:wrap;max-width:100%}
     .brand{display:flex;align-items:center;gap:10px;font-weight:700}
     .brand img{width:26px;height:26px}
     .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:100%}
     button,input{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;max-width:100%}
     button{cursor:pointer}
-    button:disabled{opacity:.55;cursor:not-allowed}
+    button:disabled,input:disabled{opacity:.5;cursor:not-allowed}
     button.primary{background:var(--accent);border-color:transparent;font-weight:600}
     button.danger{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.4);color:#fca5a5}
     .layout{flex:1;display:grid;grid-template-columns:250px 1fr;min-height:0;max-width:100%}
@@ -24,14 +24,19 @@
     .conv{padding:10px;border-radius:10px;background:transparent;border:1px solid transparent;text-align:left;width:100%}
     .conv.active{background:var(--panel2);border-color:var(--line)}
     main{display:flex;flex-direction:column;min-height:0;max-width:100%}
-    .banner{display:none;padding:10px 16px;background:rgba(239,68,68,.14);border-bottom:1px solid rgba(239,68,68,.4);color:#fecaca;font-size:14px}
     .messages{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
     .msg{max-width:85%;padding:12px 14px;border-radius:14px;white-space:pre-wrap;word-break:break-word;line-height:1.5}
     .msg.user{align-self:flex-end;background:var(--accent)}
     .msg.assistant{align-self:flex-start;background:var(--panel2);border:1px solid var(--line)}
     .composer{border-top:1px solid var(--line);padding:12px 16px;background:var(--panel);display:flex;gap:8px;align-items:center;max-width:100%}
     .composer input[type="text"]{flex:1;min-width:0}
-    .modal{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:16px}
+    .lock-screen{position:fixed;inset:0;top:58px;z-index:150;display:none;align-items:center;justify-content:center;background:#050608;padding:24px;text-align:center}
+    .lock-card{max-width:440px;width:100%;padding:28px 22px;border-radius:18px;background:#0d0f14;border:1px solid #1e2230}
+    .lock-card img{width:46px;height:46px;margin-bottom:14px;opacity:.92}
+    .lock-title{margin:0 0 8px;font-size:22px;font-weight:700;letter-spacing:-.01em}
+    .lock-sub{margin:0 0 14px;color:#9ca3af;font-size:14px;line-height:1.55}
+    .lock-badge{display:inline-block;padding:6px 12px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.06);color:#d1d5db;border:1px solid rgba(255,255,255,.1)}
+    .modal{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.78);padding:16px}
     .modal-box{width:100%;max-width:680px;max-height:85vh;overflow:auto;background:#111115;border:1px solid var(--line);border-radius:14px;padding:18px}
     .dora-row{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
     @media (max-width:768px){
@@ -44,6 +49,7 @@
       .msg{max-width:90%}
       .composer{padding:10px;gap:6px}
       .composer button{padding:8px 10px;font-size:13px}
+      .lock-screen{top:96px}
     }
   </style>
 </head>
@@ -62,7 +68,14 @@
     </div>
   </header>
 
-  <div id="statusBanner" class="banner"></div>
+  <div id="lockScreen" class="lock-screen" aria-live="polite">
+    <div class="lock-card">
+      <img src="/logo.svg" alt="DoraAI" />
+      <h1 id="lockTitle" class="lock-title">Bakımda</h1>
+      <p id="lockDesc" class="lock-sub">Birazdan sizlerle...</p>
+      <span id="lockBadge" class="lock-badge">DoraAI • Kısa mola</span>
+    </div>
+  </div>
 
   <div class="layout">
     <aside>
@@ -141,14 +154,49 @@
     let voiceEnabled = false;
     let attachments = [];
     let isSending = false;
+    let isBanned = false;
+    let isMaintenance = false;
 
     const messagesEl = document.getElementById('messages');
     const convListEl = document.getElementById('convList');
-    const bannerEl = document.getElementById('statusBanner');
+    const lockScreenEl = document.getElementById('lockScreen');
+    const lockTitleEl = document.getElementById('lockTitle');
+    const lockDescEl = document.getElementById('lockDesc');
+    const lockBadgeEl = document.getElementById('lockBadge');
     const sendBtn = document.getElementById('sendBtn');
+    const msgInput = document.getElementById('msgInput');
+    const attachBtn = document.getElementById('attachBtn');
 
     function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
     function activeChat() { return state.chats.find(c => c.id === state.activeId) || state.chats[0]; }
+
+    function applyLockState() {
+      const isAdminLogged = Boolean(sessionStorage.getItem('dora_admin_token'));
+      const blockedByBan = isBanned;
+      const blockedByMaint = isMaintenance && !isAdminLogged;
+      const shouldLock = blockedByBan || blockedByMaint;
+
+      msgInput.disabled = shouldLock || isSending;
+      sendBtn.disabled = shouldLock || isSending;
+      attachBtn.disabled = shouldLock || isSending;
+
+      if (blockedByBan) {
+        lockScreenEl.style.display = 'flex';
+        lockTitleEl.textContent = 'Erişim Engellendi';
+        lockDescEl.textContent = window.__doraBanReason || 'Bu cihaz DoraAI üzerinden engellendi.';
+        lockBadgeEl.textContent = 'DoraAI • Banlı Cihaz';
+        msgInput.placeholder = 'Bu cihaz engellendi, mesaj yazamazsın.';
+      } else if (blockedByMaint) {
+        lockScreenEl.style.display = 'flex';
+        lockTitleEl.textContent = 'Bakımda';
+        lockDescEl.textContent = window.__doraMaintMsg || 'Birazdan sizlerle...';
+        lockBadgeEl.textContent = 'DoraAI • Bakım Modu';
+        msgInput.placeholder = 'DoraAI bakımda, birazdan tekrar dene...';
+      } else {
+        lockScreenEl.style.display = 'none';
+        msgInput.placeholder = attachments.length ? `${attachments.length} dosya eklendi...` : "DoraAI'a bir şey yaz...";
+      }
+    }
 
     function speak(text) {
       if (!voiceEnabled || !('speechSynthesis' in window)) return;
@@ -186,15 +234,12 @@
         });
         if (!r.ok) return;
         const data = await r.json();
-        if (data?.banned) {
-          bannerEl.style.display = 'block';
-          bannerEl.textContent = data.banReason || 'Bu cihaz DoraAI üzerinden engellendi.';
-        } else if (data?.maintenance) {
-          bannerEl.style.display = 'block';
-          bannerEl.textContent = data.maintenanceMsg || 'DoraAI şu an bakımda.';
-        } else {
-          bannerEl.style.display = 'none';
-        }
+
+        isBanned = Boolean(data?.banned);
+        isMaintenance = Boolean(data?.maintenance);
+        window.__doraBanReason = data?.banReason || 'Bu cihaz DoraAI üzerinden engellendi.';
+        window.__doraMaintMsg = data?.maintenanceMsg || 'Birazdan sizlerle...';
+        applyLockState();
       } catch {}
     }
 
@@ -221,11 +266,13 @@
     };
 
     document.getElementById('liveBtn').onclick = () => {
+      const isAdminLogged = Boolean(sessionStorage.getItem('dora_admin_token'));
+      if (isBanned || (isMaintenance && !isAdminLogged)) return;
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) return alert('Tarayıcı sesli girişi desteklemiyor.');
       const rec = new SR();
       rec.lang = 'tr-TR';
-      rec.onresult = (ev) => { document.getElementById('msgInput').value = ev.results[0][0].transcript; document.getElementById('chatForm').requestSubmit(); };
+      rec.onresult = (ev) => { msgInput.value = ev.results[0][0].transcript; document.getElementById('chatForm').requestSubmit(); };
       rec.start();
     };
 
@@ -233,7 +280,10 @@
     document.getElementById('downloadBtn').onclick = () => { dlModal.style.display = 'flex'; };
     document.getElementById('doraDownloadClose').onclick = () => { dlModal.style.display = 'none'; };
 
-    document.getElementById('attachBtn').onclick = () => document.getElementById('fileInput').click();
+    attachBtn.onclick = () => {
+      const isAdminLogged = Boolean(sessionStorage.getItem('dora_admin_token'));
+      if (!isBanned && !(isMaintenance && !isAdminLogged)) document.getElementById('fileInput').click();
+    };
     document.getElementById('fileInput').onchange = async (e) => {
       attachments = [];
       for (const f of Array.from(e.target.files || [])) {
@@ -245,17 +295,21 @@
         });
         attachments.push({ name: f.name, mimeType: f.type || 'application/octet-stream', data: base64 });
       }
-      if (attachments.length) document.getElementById('msgInput').placeholder = `${attachments.length} dosya eklendi...`;
+      applyLockState();
     };
 
     document.getElementById('chatForm').onsubmit = async (e) => {
       e.preventDefault();
-      if (isSending) return;
-      const input = document.getElementById('msgInput');
-      const text = input.value.trim();
+      await pingAdmin(false);
+      const isAdminLogged = Boolean(sessionStorage.getItem('dora_admin_token'));
+      if (isSending || isBanned || (isMaintenance && !isAdminLogged)) return;
+
+      const text = msgInput.value.trim();
       if (!text && attachments.length === 0) return;
 
-      isSending = true; sendBtn.disabled = true;
+      isSending = true;
+      applyLockState();
+
       const chat = activeChat();
       if (chat.title === 'Yeni Sohbet' && text) chat.title = text.slice(0, 28);
       chat.messages.push({ role: 'user', text: text || `[${attachments.length} dosya]` });
@@ -264,7 +318,7 @@
 
       const pendingAttachments = [...attachments];
       const historyPayload = chat.messages.slice(-8, -1);
-      attachments = []; input.value = ''; input.placeholder = "DoraAI'a bir şey yaz...";
+      attachments = []; msgInput.value = '';
       saveState(); render(); pingAdmin(true);
 
       const adminToken = sessionStorage.getItem('dora_admin_token') || '';
@@ -285,7 +339,10 @@
       } catch (err) {
         typingMsg.text = 'Bağlantı hatası: ' + (err?.message || 'fetch failed');
         saveState(); render();
-      } finally { isSending = false; sendBtn.disabled = false; }
+      } finally {
+        isSending = false;
+        applyLockState();
+      }
     };
 
     const modal = document.getElementById('doraAdminModal');
@@ -306,6 +363,7 @@
       const token = document.getElementById('doraAdminPass').value.trim();
       sessionStorage.setItem('dora_admin_token', token);
       await loadPanel(token);
+      applyLockState();
     };
 
     async function loadPanel(token) {
@@ -339,12 +397,14 @@
       const reason = prompt('Ban sebebi:', 'Kötüye kullanım') || 'Kötüye kullanım';
       await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-token': token }, body: JSON.stringify({ action: 'ban', deviceId: targetId, banReason: reason }) });
       await loadPanel(token);
+      await pingAdmin(false);
     };
 
     window.__doraUnban = async (targetId) => {
       const token = sessionStorage.getItem('dora_admin_token') || '';
       await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-token': token }, body: JSON.stringify({ action: 'unban', deviceId: targetId }) });
       await loadPanel(token);
+      await pingAdmin(false);
     };
 
     document.getElementById('doraRefreshUsers').onclick = () => { loadPanel(sessionStorage.getItem('dora_admin_token') || ''); };
@@ -365,6 +425,7 @@
     }
 
     pingAdmin(false);
+    setInterval(() => pingAdmin(false), 5000);
     render();
   </script>
 </body>
