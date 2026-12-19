@@ -28,6 +28,7 @@
     .msg{max-width:85%;padding:12px 14px;border-radius:14px;white-space:pre-wrap;word-break:break-word;line-height:1.5}
     .msg.user{align-self:flex-end;background:var(--accent)}
     .msg.assistant{align-self:flex-start;background:var(--panel2);border:1px solid var(--line)}
+    .msg img{display:block;max-width:100%;width:360px;border-radius:10px;margin-top:8px;border:1px solid var(--line)}
     .composer{border-top:1px solid var(--line);padding:12px 16px;background:var(--panel);display:flex;gap:8px;align-items:center;max-width:100%}
     .composer input[type="text"]{flex:1;min-width:0}
     .lock-screen{position:fixed;inset:0;top:58px;z-index:150;display:none;align-items:center;justify-content:center;background:#050608;padding:24px;text-align:center}
@@ -47,6 +48,7 @@
       .controls button{padding:6px 9px;font-size:13px}
       .messages{padding:14px 12px}
       .msg{max-width:90%}
+      .msg img{width:100%}
       .composer{padding:10px;gap:6px}
       .composer button{padding:8px 10px;font-size:13px}
       .lock-screen{top:96px}
@@ -89,7 +91,7 @@
     <main>
       <div id="messages" class="messages"></div>
       <form id="chatForm" class="composer">
-        <input id="fileInput" type="file" multiple style="display:none" />
+        <input id="fileInput" type="file" accept="image/*" multiple style="display:none" />
         <button id="attachBtn" type="button">Dosya</button>
         <input id="msgInput" type="text" placeholder="DoraAI'a bir şey yaz..." autocomplete="off" />
         <button id="sendBtn" class="primary" type="submit">Gönder</button>
@@ -210,6 +212,14 @@
       return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function safeImageSrc(url) {
+      if (!url || typeof url !== 'string') return '';
+      if (url.startsWith('https://') || url.startsWith('http://') || url.startsWith('data:image/')) {
+        return escapeHtml(url);
+      }
+      return '';
+    }
+
     function render() {
       const current = activeChat();
       convListEl.innerHTML = state.chats.map(c => `
@@ -219,9 +229,15 @@
         b.onclick = () => { state.activeId = b.dataset.id; saveState(); render(); };
       });
 
-      messagesEl.innerHTML = current.messages.map(m => `
-        <div class="msg ${m.role === 'user' ? 'user' : 'assistant'}">${escapeHtml(m.text || '')}</div>
-      `).join('');
+      messagesEl.innerHTML = current.messages.map(m => {
+        const imgSrc = safeImageSrc(m.imageUrl);
+        return `
+          <div class="msg ${m.role === 'user' ? 'user' : 'assistant'}">
+            ${escapeHtml(m.text || '')}
+            ${imgSrc ? `<img src="${imgSrc}" alt="DoraAI Görsel" loading="lazy" />` : ''}
+          </div>
+        `;
+      }).join('');
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
@@ -335,6 +351,7 @@
         try { data = JSON.parse(rawText); } catch {}
         const reply = r.ok ? (data.reply || data.error || rawText || 'Yanıt alınamadı.') : (data.error || data.reply || `HTTP ${r.status}`);
         typingMsg.text = reply;
+        if (data.imageUrl) typingMsg.imageUrl = data.imageUrl;
         saveState(); render(); speak(reply);
       } catch (err) {
         typingMsg.text = 'Bağlantı hatası: ' + (err?.message || 'fetch failed');
