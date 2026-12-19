@@ -71,7 +71,37 @@ export default async function handler(req, res) {
   }
   if (parts.length) contents.push({ role: 'user', parts });
 
-  const models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash-lite'];
+  // Cache'li model listesi (her istekte tekrar çekmez)
+  const cache = globalThis.__doraModelCache || { ts: 0, models: [] };
+  if (Date.now() - cache.ts > 10 * 60 * 1000 || cache.models.length === 0) {
+    try {
+      const listRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+      );
+      const listData = await listRes.json();
+      if (Array.isArray(listData?.models)) {
+        const discovered = listData.models
+          .filter(
+            (m) =>
+              Array.isArray(m.supportedGenerationMethods) &&
+              m.supportedGenerationMethods.includes('generateContent')
+          )
+          .map((m) => String(m.name || '').replace(/^models\//, ''))
+          .filter((name) => name.startsWith('gemini-') && !name.includes('embedding'));
+
+        const preferred = discovered.filter((n) => n.includes('flash'));
+        cache.models = [...new Set([...preferred, ...discovered])].slice(0, 4);
+        cache.ts = Date.now();
+        globalThis.__doraModelCache = cache;
+      }
+    } catch {}
+  }
+
+  const models =
+    cache.models.length > 0
+      ? cache.models
+      : ['gemini-2.5-flash', 'gemini-2.0-flash'];
+
   let lastError = 'Yanıt alınamadı.';
 
   for (const model of models) {
