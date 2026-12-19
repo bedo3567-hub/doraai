@@ -45,16 +45,21 @@ export default async function handler(req, res) {
   }
 
   const lowerMsg = message.toLowerCase();
-  const isImageRequest =
-    /(\b(resim|görsel|fotoğraf|fotograf|logo|afiş|afis|çizim|cizim|tasarım|tasarim|duvar kağıdı|duvar kagidi)\b.*\b(çiz|ciz|oluştur|olustur|yap|tasarla|üret|uret|hazırla|hazirla|at|ver)\b)|(\b(çiz|ciz|oluştur|olustur|tasarla)\b.*\b(bana|bir|şu|su|bu)\b)|^\/(resim|ciz|çiz|img)\b/i.test(
-      lowerMsg
-    );
+  const wantsPhoto =
+    /^\/(foto|photo|resim|img)\b/i.test(lowerMsg) ||
+    /\b(fotoğraf|fotograf|foto|resim|görsel)\s*(at|gönder|ver|çiz|oluştur|yap)\b/i.test(lowerMsg) ||
+    /\b(bana|bir)\s+.*\b(fotoğrafı|fotografi|fotosu|resmi)\b/i.test(lowerMsg);
 
-  if (isImageRequest) {
+  if (wantsPhoto) {
     let promptEn = message
-      .replace(/\/(resim|ciz|çiz|img)\s+/i, '')
-      .replace(/(resim|görsel|fotoğraf|fotograf|logo|afiş|afis|çizim|cizim|tasarım|tasarim)\s*(çiz|ciz|oluştur|olustur|yap|tasarla|üret|uret|hazırla|hazirla)?/gi, '')
+      .replace(/^\/(foto|photo|resim|img)\s+/i, '')
+      .replace(/\b(bana|bir|şu|su|bu|lütfen|acilen)\b/gi, ' ')
+      .replace(/\b(fotoğraf|fotograf|fotoğrafı|fotografi|fotosu|foto|resim|resmi|görsel)\b/gi, ' ')
+      .replace(/\b(at|gönder|ver|çiz|oluştur|yap)\b/gi, ' ')
+      .replace(/\s+/g, ' ')
       .trim();
+
+    if (!promptEn) promptEn = 'aesthetic modern photo';
 
     try {
       const pRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -69,12 +74,12 @@ export default async function handler(req, res) {
             {
               role: 'system',
               content:
-                'Translate and expand the user image request into a concise, high-quality English image generation prompt. Return ONLY the English prompt, nothing else.',
+                'Convert the Turkish photo request into a short, realistic English image prompt. Return ONLY the English prompt.',
             },
-            { role: 'user', content: promptEn || message },
+            { role: 'user', content: promptEn },
           ],
-          max_tokens: 120,
-          temperature: 0.7,
+          max_tokens: 80,
+          temperature: 0.5,
         }),
       });
       const pData = await pRes.json();
@@ -83,10 +88,12 @@ export default async function handler(req, res) {
     } catch {}
 
     const seed = Math.floor(Math.random() * 1000000);
-    const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(promptEn)}?width=1024&height=1024&nologo=true&seed=${seed}`;
+    const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(
+      promptEn
+    )}?width=1024&height=1024&nologo=true&seed=${seed}`;
 
     return res.status(200).json({
-      reply: `İşte çizdiğim görsel ${userName}! 🎨`,
+      reply: `Al bakalım ${userName}, istediğin fotoğraf 📸`,
       imageUrl,
     });
   }
