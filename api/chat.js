@@ -44,23 +44,16 @@ export default async function handler(req, res) {
     return res.status(400).json({ reply: 'Boş mesaj gönderilemez.' });
   }
 
-  // Resim oluşturma isteği mi kontrol et
   const lowerMsg = message.toLowerCase();
   const isImageRequest =
-    lowerMsg.includes('resim çiz') ||
-    lowerMsg.includes('resim oluştur') ||
-    lowerMsg.includes('görsel oluştur') ||
-    lowerMsg.includes('görsel çiz') ||
-    lowerMsg.includes('fotoğraf çiz') ||
-    lowerMsg.includes('fotoğraf oluştur') ||
-    lowerMsg.startsWith('/resim ') ||
-    lowerMsg.startsWith('/ciz ');
+    /(\b(resim|görsel|fotoğraf|fotograf|logo|afiş|afis|çizim|cizim|tasarım|tasarim|duvar kağıdı|duvar kagidi)\b.*\b(çiz|ciz|oluştur|olustur|yap|tasarla|üret|uret|hazırla|hazirla|at|ver)\b)|(\b(çiz|ciz|oluştur|olustur|tasarla)\b.*\b(bana|bir|şu|su|bu)\b)|^\/(resim|ciz|çiz|img)\b/i.test(
+      lowerMsg
+    );
 
   if (isImageRequest) {
-    // Groq'tan Türkçe isteği kaliteli İngilizce resim promptuna çevirmesini iste
     let promptEn = message
-      .replace(/\/(resim|ciz)\s+/i, '')
-      .replace(/(resim|görsel|fotoğraf)\s*(çiz|oluştur|yap)/gi, '')
+      .replace(/\/(resim|ciz|çiz|img)\s+/i, '')
+      .replace(/(resim|görsel|fotoğraf|fotograf|logo|afiş|afis|çizim|cizim|tasarım|tasarim)\s*(çiz|ciz|oluştur|olustur|yap|tasarla|üret|uret|hazırla|hazirla)?/gi, '')
       .trim();
 
     try {
@@ -75,7 +68,8 @@ export default async function handler(req, res) {
           messages: [
             {
               role: 'system',
-              content: 'Translate and expand the user image request into a concise, high-quality English image generation prompt. Return ONLY the English prompt, nothing else.',
+              content:
+                'Translate and expand the user image request into a concise, high-quality English image generation prompt. Return ONLY the English prompt, nothing else.',
             },
             { role: 'user', content: promptEn || message },
           ],
@@ -97,7 +91,6 @@ export default async function handler(req, res) {
     });
   }
 
-  // Normal sohbet
   const systemInstruction = [
     'Senin adın DoraAI.',
     `Kullanıcıya hitap ederken gerektiğinde "${userName}" adını kullan.`,
