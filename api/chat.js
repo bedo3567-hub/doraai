@@ -44,7 +44,6 @@ export default async function handler(req, res) {
     return res.status(400).json({ reply: 'Boş mesaj gönderilemez.' });
   }
 
-  // Türkçe karakterleri normalize et (ğ->g, ı->i, ş->s, ç->c, ö->o, ü->u)
   const norm = message
     .toLowerCase()
     .replace(/ğ/g, 'g')
@@ -57,8 +56,8 @@ export default async function handler(req, res) {
 
   const isPhotoCmd =
     /^\/(foto|photo|resim|img|ciz)\b/.test(norm) ||
-    /(foto|fotograf|resim|gorsel|cizim|duvar kagidi|logo)/.test(norm) &&
-      /(at|gonder|ver|ciz|olustur|yap|uret|bul|cek)/.test(norm);
+    (/(foto|fotograf|resim|gorsel|cizim|duvar kagidi|logo)/.test(norm) &&
+      /(at|gonder|ver|ciz|olustur|yap|uret|bul|cek)/.test(norm));
 
   if (isPhotoCmd) {
     let promptEn = norm
@@ -70,8 +69,8 @@ export default async function handler(req, res) {
       .trim();
 
     const hasNight = norm.includes('gece');
-    const baseSubject = promptEn || 'istanbul bosphorus';
-    const finalPrompt = hasNight ? `${baseSubject}, night photography, realistic` : `${baseSubject}, realistic photo`;
+    const baseSubject = promptEn || 'cyberpunk red sports car';
+    let finalPrompt = hasNight ? `${baseSubject}, night photography, realistic` : `${baseSubject}, realistic photo`;
 
     try {
       const pRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -95,20 +94,62 @@ export default async function handler(req, res) {
       });
       const pData = await pRes.json();
       const translated = pData?.choices?.[0]?.message?.content?.trim();
-      if (translated) promptEn = translated;
-      else promptEn = finalPrompt;
-    } catch {
-      promptEn = finalPrompt;
+      if (translated) finalPrompt = translated;
+    } catch {}
+
+    // 1) Önce Hugging Face (varsa HF_TOKEN ile direkt resim üret)
+    const hfToken = process.env.HF_TOKEN;
+    if (hfToken) {
+      try {
+        const hfRes = await fetch(
+          'https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell',
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${hfToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ inputs: finalPrompt }),
+          }
+        );
+        if (hfRes.ok) {
+          const buf = Buffer.from(await hfRes.arrayBuffer());
+          const mime = hfRes.headers.get('content-type') || 'image/jpeg';
+          return res.status(200).json({
+            reply: `Al bakalım ${userName}, görsel hazır 📸`,
+            imageUrl: `data:${mime};base64,${buf.toString('base64')}`,
+          });
+        }
+      } catch {}
     }
 
+    // 2) Pollinations dene ama "Busy right now" görseli gelirse yakala
     const seed = Math.floor(Math.random() * 1000000);
-    const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(
-      promptEn
+    const pollinationsUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(
+      finalPrompt
     )}?width=1024&height=1024&nologo=true&seed=${seed}`;
 
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 9000);
+      const imgRes = await fetch(pollinationsUrl, { signal: ctrl.signal });
+      clearTimeout(timer);
+
+      if (imgRes.ok) {
+        const buf = Buffer.from(await imgRes.arrayBuffer());
+        const mime = imgRes.headers.get('content-type') || 'image/jpeg';
+        // Pollinations kuyruk doluyken küçük hata görseli döndürebiliyor
+        if (buf.length > 35000 && mime.startsWith('image/')) {
+          return res.status(200).json({
+            reply: `Al bakalım ${userName}, görsel hazır 📸`,
+            imageUrl: `data:${mime};base64,${buf.toString('base64')}`,
+          });
+        }
+      }
+    } catch {}
+
     return res.status(200).json({
-      reply: `Al bakalım ${userName}, görsel hazır 📸`,
-      imageUrl,
+      reply: `Görsel servisi şu an yoğun ${userName}, 10-15 saniye sonra tekrar dene (istersen Vercel'e ücretsiz HF_TOKEN eklersen kuyruğa takılmaz).`,
     });
   }
 
