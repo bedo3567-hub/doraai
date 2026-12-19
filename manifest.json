@@ -1,0 +1,11 @@
+{
+  "name": "DoraAI",
+  "short_name": "DoraAI",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090a0d",
+  "theme_color": "#3b82f6",
+  "icons": [
+    { "src": "/logo.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
