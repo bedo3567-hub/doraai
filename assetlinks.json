@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.doraai_theta.twa",
+        "sha256_cert_fingerprints": ["63:61:4F:9C:BB:97:44:4C:88:99:42:74:DB:DA:BB:90:F7:AF:13:2F:1E:7A:D7:54:F5:7E:A8:B7:18:8D:90:50"]
+      }
+    }]
