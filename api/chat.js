@@ -54,21 +54,41 @@ export default async function handler(req, res) {
     .replace(/ö/g, 'o')
     .replace(/ç/g, 'c');
 
+  const lastUserHistory = [...history]
+    .reverse()
+    .find((h) => h && h.role === 'user' && typeof h.text === 'string');
+  const prevNorm = (lastUserHistory?.text || '')
+    .toLowerCase()
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ş/g, 's')
+    .replace(/ı/g, 'i')
+    .replace(/i̇/g, 'i')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c');
+
+  const hasMediaWord = /(foto|fotograf|resim|resikm|gorsel|cizim|duvar kagidi|logo|img|photo)/.test(norm);
+  const hasActionWord = /(at|gonder|ver|ciz|olustur|yap|uret|bul|cek)/.test(norm);
+  const isFollowUpPhoto =
+    /\b(sen olustur|onu ciz|bunu ciz|gorsel at|foto at|resim at|yeniden uret)\b/.test(norm) &&
+    /(foto|fotograf|resim|resikm|gorsel|cizim|kedi|araba|bogaz|logo)/.test(prevNorm);
+
   const isPhotoCmd =
     /^\/(foto|photo|resim|img|ciz)\b/.test(norm) ||
-    (/(foto|fotograf|resim|gorsel|cizim|duvar kagidi|logo)/.test(norm) &&
-      /(at|gonder|ver|ciz|olustur|yap|uret|bul|cek)/.test(norm));
+    (hasMediaWord && hasActionWord) ||
+    isFollowUpPhoto;
 
   if (isPhotoCmd) {
-    let promptEn = norm
+    const sourceText = isFollowUpPhoto ? `${prevNorm} ${norm}` : norm;
+    let promptEn = sourceText
       .replace(/^\/(foto|photo|resim|img|ciz)\s+/, ' ')
-      .replace(/\b(bana|bir|su|bu|lutfen|acilen|tane|gece|gunduz)\b/g, ' ')
-      .replace(/\b(fotograf|fotografi|fotosu|foto|resim|resmi|gorsel|cizim)\b/g, ' ')
-      .replace(/\b(at|gonder|ver|ciz|olustur|yap|uret|bul|cek)\b/g, ' ')
+      .replace(/\b(bana|bir|su|bu|lutfen|acilen|tane|gece|gunduz|kk|sen|anlatma)\b/g, ' ')
+      .replace(/\b(fotograf|fotografi|fotosu|foto|resim|resikm|resmi|gorsel|cizim|olustur)\b/g, ' ')
+      .replace(/\b(at|gonder|ver|ciz|yap|uret|bul|cek)\b/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
 
-    const hasNight = norm.includes('gece');
+    const hasNight = sourceText.includes('gece');
     const baseSubject = promptEn || 'cyberpunk red sports car';
     let finalPrompt = hasNight
       ? `${baseSubject}, night photography, ultra realistic`
